@@ -331,13 +331,52 @@ def wrap_heading(theta: float) -> int:
 
 
 def odom_cell(x: float, y: float, cfg: dict) -> tuple[int, int]:
+    """Clamp a world position to the configured grid cell (odometry cell)."""
     maze = cfg["maze"]
-    pitch = float(maze["cell_pitch"])
+    pitch = float(maze.get("cell_pitch", maze.get("pitch", 0.34)))
     sx, sy = float(maze["start_xy"][0]), float(maze["start_xy"][1])
-    n = int(maze["cells"])
+    cells_x = int(maze.get("cells_x", maze.get("cells", 6)))
+    cells_y = int(maze.get("cells_y", maze.get("cells", cells_x)))
     cx = int(round((x - sx) / pitch))
     cy = int(round((y - sy) / pitch))
-    return max(0, min(n - 1, cx)), max(0, min(n - 1, cy))
+    return max(0, min(cells_x - 1, cx)), max(0, min(cells_y - 1, cy))
+
+
+def _blocked_cells(cfg: dict) -> set[tuple[int, int]]:
+    raw = cfg["maze"].get("blocked_cells") or ()
+    out: set[tuple[int, int]] = set()
+    for item in raw:
+        try:
+            out.add((int(item[0]), int(item[1])))
+        except (TypeError, ValueError, IndexError):
+            continue
+    return out
+
+
+def state_cell(x: float, y: float, cfg: dict) -> tuple[int, int]:
+    """Odometry cell used in the Q-state; never a blocked pillar cell.
+
+    A pillar cell is physically inaccessible; if odometry drift ever rounds
+    into one, snap to the nearest accessible cell (deterministic tie-break by
+    Manhattan distance, then y, then x).
+    """
+    cx, cy = odom_cell(x, y, cfg)
+    blocked = _blocked_cells(cfg)
+    if (cx, cy) not in blocked:
+        return cx, cy
+    maze = cfg["maze"]
+    cells_x = int(maze.get("cells_x", maze.get("cells", 6)))
+    cells_y = int(maze.get("cells_y", maze.get("cells", cells_x)))
+    candidates = [
+        (abs(bx - cx) + abs(by - cy), by, bx)
+        for by in range(cells_y)
+        for bx in range(cells_x)
+        if (bx, by) not in blocked
+    ]
+    if not candidates:
+        return cx, cy
+    _, by, bx = min(candidates)
+    return bx, by
 
 
 def linear_to_heading(theta_deg: float) -> int:
@@ -392,7 +431,7 @@ def side_context(left_max: float, right_max: float, cfg: dict) -> tuple[int, int
 def build_state(tick: dict, cfg: dict, light_reference: float,
                 side_max: tuple[float, float] | None = None) -> tuple:
     """Discrete Q-state (cx, cy, heading, vision_band, light_band, side_ctx)."""
-    cx, cy = odom_cell(float(tick["odom_x"]), float(tick["odom_y"]), cfg)
+    cx, cy = state_cell(float(tick["odom_x"]), float(tick["odom_y"]), cfg)
     heading = wrap_heading(float(tick["odom_theta"]))
     vb = vision_band(tick, cfg)
     ls_mean = float(np.mean(tick["ls_raw"]))

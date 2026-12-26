@@ -51,11 +51,21 @@ class MazeRunner:
         self.controller_dir = Path(__file__).resolve().parent
         self.log_lines: list[str] = []
 
+        # RobotHardware creates the one allowed Robot/Supervisor instance.
+        # The active Webots world is only known after that, so resolve the
+        # world-aware configuration again before creating any run artifacts.
+        self.hw = RobotHardware(cfg)
+        active_world = None
+        try:
+            active_world = self.hw.robot.getWorldPath()
+        except Exception:
+            active_world = None
+        if active_world:
+            cfg = load_config(self.controller_dir, active_world_path=active_world)
+        self.cfg = cfg
         self.tele = Telemetry(cfg)
         self.run_dir = self.tele.run_dir
         self.tele.write_json("config_used.json", cfg)
-
-        self.hw = RobotHardware(cfg)
         self.tele.write_json("device_inventory.json", self.hw.inventory)
 
         cal = self.hw.calibrate_gyro(int(cfg["robot"]["gyro_bias_samples"]))
@@ -81,20 +91,25 @@ class MazeRunner:
         if self.mode == "eval":
             # Prefer the saved standalone policy checkpoint; fall back to the
             # legacy per-run q_table.npz when no saved policy is present.
-            run_policy = (
-                Path(cfg["_meta"]["runs_dir"]) / str(cfg["policy_run_tag"]) / "q_table.npz"
-            )
-            policy_path = run_policy
+            policy_path = None
+            run_policy = None
+            if cfg.get("policy_run_tag"):
+                run_policy = (
+                    Path(cfg["_meta"]["runs_dir"]) / str(cfg["policy_run_tag"]) / "q_table.npz"
+                )
+                policy_path = run_policy
             saved_policy = cfg["_meta"].get("policy_path")
             if saved_policy:
                 candidate = Path(saved_policy)
                 if candidate.is_file():
                     policy_path = candidate
-            if not policy_path.is_file():
+            if policy_path is None or not policy_path.is_file():
+                fallback_note = f" (fallback {run_policy})" if run_policy else ""
                 raise FileNotFoundError(
-                    f"Eval mode needs a trained Q-table at {saved_policy or policy_path} "
-                    f"(or fallback {run_policy}). Run training first or adjust "
-                    "policy_path / policy_run_tag in config.json."
+                    f"Eval mode needs a trained Q-table at "
+                    f"{saved_policy or policy_path or '<policy_path not set>'}{fallback_note}. "
+                    "Run training first or set policy_path / policy_run_tag / "
+                    "EPUCK_MAZE_POLICY_PATH."
                 )
             info = self.agent.load(str(policy_path))
             self.policy_source = str(policy_path)
@@ -110,6 +125,12 @@ class MazeRunner:
         self.tele.log_meta({
             "mode": self.mode,
             "run_tag": cfg["run_tag"],
+            "world": cfg.get("world"),
+            "world_id": cfg["maze"].get("world_id"),
+            "grid": [int(cfg["maze"]["cells_x"]), int(cfg["maze"]["cells_y"])],
+            "accessible_cells": int(cfg["maze"]["accessible_cells"]),
+            "world_sha256": cfg["_meta"].get("world_sha256"),
+            "active_webots_world": cfg["_meta"].get("active_webots_world"),
             "policy_run_tag": cfg.get("policy_run_tag"),
             "policy_source": self.policy_source,
             "started_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
@@ -449,6 +470,11 @@ class MazeRunner:
         summary = {
             "mode": self.mode,
             "run_tag": self.cfg["run_tag"],
+            "world": self.cfg.get("world"),
+            "world_id": self.cfg["maze"].get("world_id"),
+            "grid": [int(self.cfg["maze"]["cells_x"]), int(self.cfg["maze"]["cells_y"])],
+            "accessible_cells": int(self.cfg["maze"]["accessible_cells"]),
+            "shortest_macro_steps": int(self.cfg["maze"]["shortest_macro_steps"]),
             "finished_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
             "wall_s": wall_s,
             "sim_s": sim_s,

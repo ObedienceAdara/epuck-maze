@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "mode": "eval",
+  "world": "worlds/epuck_maze.wbt",
+  "run_tag": "eval_archived_best",
+  "policy_run_tag": null,
+  "policy_path": "data/datasets/epuck_maze_6x6_qlearning/policy/epuck_maze_6x6_qlearning_best.npz",
+  "output": {
+    "runs_dir": "data/runs"
+  },
+  "maze": {
+    "cell_pitch": 0.34,
+    "start_heading_deg": 0.0
+  },
+  "eval": {
+    "episodes": 1,
+    "max_macro_steps": "auto"
+  }
+}

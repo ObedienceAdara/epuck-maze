@@ -1,13 +1,16 @@
 # e-puck Maze: Tabular Q-Learning in Webots R2027a
 
 A complete reinforcement-learning project for the Webots e-puck. The robot
-starts in the corner of a 6 x 6 perfect maze and learns, from real simulated
-interaction only, to drive to the goal cell using **tabular Q-learning and a
-Q-table - no neural network or function approximator of any kind**.
+starts in the corner of a maze and learns, from real simulated interaction
+only, to drive to the goal cell using **tabular Q-learning and a Q-table - no
+neural network or function approximator of any kind**.
 
-The controller is written to use the whole e-puck sensor suite and a realistic
-differential-drive motor model, and every run records dense CSV/JSON datasets
-plus a full analysis report with plots.
+The controller is training-first and world-aware: it reads the active Webots
+world's grid size, start/goal pads, walls and pillar cells, so the same
+controller trains on the baseline 6 x 6 maze and on every generated maze world
+in `worlds/` without hand-editing geometry. It uses the whole e-puck sensor
+suite and a realistic differential-drive motor model, and every run records
+dense CSV/JSON datasets plus a full analysis report with plots.
 
 ---
 
@@ -20,13 +23,19 @@ cd C:\Users\HP\Documents\Webots\epuck-maze
 webots worlds\epuck_maze.wbt
 ```
 
-With the shipped `controllers\epuck_maze\config.json` the controller starts in
-**eval mode**: it loads the saved best Q-table from
-`data\policies\epuck_maze_6x6_qlearning_best.npz` (falling back to
-`data\runs\<policy_run_tag>\q_table.npz` only if that saved file is missing),
-drives the maze greedily, writes `data\runs\eval_demo\*`, and finishes. In GUI
-mode Webots may show the robot after the episode; the terminal also prints the
-summary.
+The shipped `controllers\epuck_maze\config.json` is **training-first**:
+`mode` is `train`, `world` is `auto`, `run_tag` is `auto`. When Webots loads
+any maze world, the controller reads the active world path from Webots,
+resolves grid size / start / goal / walls / blocked pillar cells from the
+`.wbt` file (and `worlds/maze_worlds.json` when the hash matches), and writes
+a fresh run folder such as
+`data\runs\train_epuck_maze_8x8_<UTC timestamp>\`. It never overwrites the
+original 6 x 6 runs or the archived 6 x 6 dataset.
+
+Training schedules for `episodes`, epsilon decay and macro-step limits are
+`auto` and scale from the world's accessible cell count and shortest route.
+For the baseline 6 x 6 world they resolve to the original verified values
+(55 episodes, decay 35, 75 training steps, 160 evaluation steps).
 
 From anywhere:
 
@@ -34,89 +43,142 @@ From anywhere:
 webots "C:\Users\HP\Documents\Webots\epuck-maze\worlds\epuck_maze.wbt"
 ```
 
-### Saved best policy (reuse later)
+### Saved best policy and archived 6 x 6 dataset
 
-The verified best table is archived outside the run folder in `data\policies\`:
+The first verified best 6 x 6 model is preserved in two places, both outside
+`data\runs\`:
 
-| File | Contents |
-| --- | --- |
-| `epuck_maze_6x6_qlearning_best.npz` | canonical Q-table (`states[N,6]`, `q_values[N,4]`, visits, updates, gamma, alphas) |
-| `epuck_maze_6x6_qlearning_best.csv` | human-readable Q-table |
-| `epuck_maze_6x6_qlearning_best.json` | manifest: SHA-256 hashes, maze signature, state derivation, thresholds, training/eval results, usage |
-| `epuck_maze_6x6_qlearning_best_config.json` | exact `config_used.json` of the training run |
-| `epuck_maze_6x6_qlearning_best_calibration.json` | gyro bias, start light reference and start sensor readings of that run |
-| `README.md` | short usage and loading notes |
+- `data\datasets\epuck_maze_6x6_qlearning\` - **read-only self-contained
+  dataset archive** (80 files, 154.8 MiB) holding the complete training run
+  (`train/`), the dedicated greedy evaluation run (`eval/`), the saved best
+  policy (`policy/`), `manifest.json` with SHA-256 hashes, row counts and
+  verified results, and `README.md`. Rebuild/verify with
+  `python tools\archive_6x6_dataset.py --verify-only`.
+- `data\policies\` - the original saved-policy archive files
+  (`epuck_maze_6x6_qlearning_best.npz`, `.csv`, manifest `.json`, training
+  config and calibration copies, `README.md`).
 
-`config.json` already points at `data/policies/epuck_maze_6x6_qlearning_best.npz`
-through `policy_path`, so default eval mode loads it automatically. The saved
-NPZ has 114 states, 353,241 Q-updates and 3,571 state visits; its SHA-256 is
+The canonical Q-table is `epuck_maze_6x6_qlearning_best.npz` with 114 states,
+353,241 Q-updates and 3,571 state visits; its SHA-256 is
 `7dccbdfaf02e253e16759217a089b80cf34158fc44832ddd895c8eae59e2e79e`.
-To evaluate another table use `EPUCK_MAZE_POLICY_PATH` (or replace the files in
-`data\policies\`). Remove the saved NPZ only if you intend eval mode to fall
-back to `data\runs\<policy_run_tag>\q_table.npz`.
+The original `data\runs\train_qlearning\` and `data\runs\eval_demo\` folders
+are left untouched as well.
 
-### Train from scratch
-
-Training took ~22 minutes wall-clock in headless fast mode on this machine
-(simulated time 9,489 s, RTF ~7.1x; time varies with machine load). Use a fresh
-run folder so the analysis commands are reproducible:
+To evaluate the archived saved policy on the original 6 x 6 world, use the
+provided eval preset (`controllers\epuck_maze\config_eval_6x6.json`), which
+points `policy_path` at the archived dataset copy:
 
 ```powershell
 cd C:\Users\HP\Documents\Webots\epuck-maze
-$env:EPUCK_MAZE_MODE = "train"
-$env:EPUCK_MAZE_RUN_TAG = "train_qlearning"
+$env:EPUCK_MAZE_CONFIG = "config_eval_6x6.json"
 webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze.wbt"
-Remove-Item Env:EPUCK_MAZE_MODE, Env:EPUCK_MAZE_RUN_TAG
+Remove-Item Env:EPUCK_MAZE_CONFIG
 ```
 
-Training writes `data\runs\train_qlearning\q_table.npz` (and `.csv`); the
-shipped `data\policies\` archive is left untouched. To evaluate a newly trained
-table instead of the archived best policy, set
-`EPUCK_MAZE_POLICY_PATH = "data\runs\train_qlearning\q_table.npz"` or copy the
-new `q_table.npz` / `.csv` over the files in `data\policies\`.
+This is `mode: eval`, greedy, one episode, and writes
+`data\runs\eval_archived_best\`. Omit the config env var and instead set
+`EPUCK_MAZE_MODE=eval` plus `EPUCK_MAZE_POLICY_PATH` to evaluate another
+`.npz` table. Eval loads `policy_path` when that file exists, otherwise falls
+back to `data\runs\<policy_run_tag>\q_table.npz`.
 
-### Run the greedy demo / evaluation
+### Train from scratch on any maze world
+
+With the shipped config, just launch the world you want; the run folder tag is
+generated automatically and per-world schedules are derived from the world:
+
+```powershell
+webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze_8x8.wbt"
+```
+
+To reproduce the explicit original 6 x 6 training folder name:
+
+```powershell
+cd C:\Users\HP\Documents\Webots\epuck-maze
+$env:EPUCK_MAZE_RUN_TAG = "train_qlearning"
+webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze.wbt"
+Remove-Item Env:EPUCK_MAZE_RUN_TAG
+```
+
+Training the baseline 6 x 6 world took ~22 minutes wall-clock in headless fast
+mode on this machine (simulated time 9,489 s, RTF ~7.1x; time varies with
+machine load and maze size). Training writes `q_table.npz`, `q_table.csv`,
+per-episode `q_snapshots\`, and the full CSV/JSON telemetry into the run
+folder; the archived datasets are left untouched.
+
+Auto schedule values (overridable per config/env):
+
+| World | Accessible cells | Shortest macros | Auto episodes | Epsilon decay | Max train steps | Max eval steps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `epuck_maze.wbt` (6 x 6 baseline) | 36 | 36 | 55 | 35 | 75 | 160 |
+| `epuck_maze_6x6_hard.wbt` | 36 | 54 | 55 | 35 | 108 | 160 |
+| `epuck_maze_8x8.wbt` | 64 | 94 | 98 | 62 | 188 | 188 |
+| `epuck_maze_8x8_loops.wbt` | 64 | 51 | 98 | 62 | 102 | 160 |
+| `epuck_maze_9x9_spiral.wbt` | 81 | 96 | 124 | 79 | 192 | 192 |
+| `epuck_maze_9x9_rooms.wbt` | 72 | 63 | 110 | 70 | 126 | 160 |
+| `epuck_maze_10x10.wbt` | 100 | 121 | 153 | 97 | 242 | 242 |
+| `epuck_maze_12x12.wbt` | 144 | 183 | 220 | 140 | 366 | 366 |
+
+For quick smoke tests override the schedule, for example
+`EPUCK_MAZE_TRAIN_EPISODES=2`, `EPUCK_MAZE_EVAL_EPISODES=0`,
+`EPUCK_MAZE_MAX_TRAIN_STEPS=5` and `EPUCK_MAZE_RUNS_DIR=<folder>`. Use a fresh
+`EPUCK_MAZE_RUN_TAG` or leave it `auto` to avoid overwriting earlier runs.
+
+### Run greedy evaluation for a newly trained table / world
 
 ```powershell
 cd C:\Users\HP\Documents\Webots\epuck-maze
 $env:EPUCK_MAZE_MODE = "eval"
-$env:EPUCK_MAZE_RUN_TAG = "eval_demo"
-# optional: choose another saved table for this run
-# $env:EPUCK_MAZE_POLICY_PATH = "data\policies\epuck_maze_6x6_qlearning_best.npz"
-webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze.wbt"
-Remove-Item Env:EPUCK_MAZE_MODE, Env:EPUCK_MAZE_RUN_TAG, Env:EPUCK_MAZE_POLICY_PATH -ErrorAction SilentlyContinue
+$env:EPUCK_MAZE_POLICY_PATH = "data\runs\<train_run_tag>\q_table.npz"
+$env:EPUCK_MAZE_RUN_TAG = "eval_<world>"
+webots --batch --mode=fast --no-rendering --minimize "worlds\<world>.wbt"
+Remove-Item Env:EPUCK_MAZE_MODE, Env:EPUCK_MAZE_POLICY_PATH, Env:EPUCK_MAZE_RUN_TAG -ErrorAction SilentlyContinue
 ```
 
-Omit `--batch --mode=fast --no-rendering --minimize` to watch the same run in
-the Webots GUI in real time.
+Evaluation is greedy from the frozen loaded Q-table, does not learn, and must
+match the same world geometry the table was trained on (grid, start pose, goal
+cell, blocked cells). Omit `--batch --mode=fast --no-rendering --minimize` to
+watch the run in the Webots GUI in real time.
 
 ### Regenerate the report and plots
 
 ```powershell
-python tools\analyze_run.py --train data\runs\train_qlearning --eval data\runs\eval_demo --out report
+python tools\analyze_run.py --train data\runs\<train_run_tag> --eval data\runs\<eval_run_tag> --out report
 ```
 
 This writes `report\summary.md`, `report\metrics.json` and `report\plots\*.png`
-from the recorded CSV/JSON data.
+from the recorded CSV/JSON data. Geometry is resolved automatically from each
+run's `config_used.json` world (legacy 6 x 6 runs fall back to
+`worlds\epuck_maze.wbt`); pass `--world <file|id>` to override. With no
+arguments the analyzer still reads the original `data\runs\train_qlearning`
+and `data\runs\eval_demo` runs.
 
 ### Environment overrides
 
 | Variable | Effect |
 | --- | --- |
-| `EPUCK_MAZE_CONFIG` | path to an alternative JSON config |
-| `EPUCK_MAZE_MODE` | `train` or `eval` |
-| `EPUCK_MAZE_RUN_TAG` | output folder under `data/runs` |
+| `EPUCK_MAZE_CONFIG` | path to an alternative JSON config (e.g. `config_eval_6x6.json`); relative paths resolve under the controller/project folder |
+| `EPUCK_MAZE_WORLD` | world path, file name, stem or manifest id; highest priority, overrides the active Webots world and config `world` |
+| `EPUCK_MAZE_MODE` | `train` or `eval` (config default: `train`) |
+| `EPUCK_MAZE_RUN_TAG` | output folder under the runs directory; `auto` (default) creates `train_<world_id>_<UTC>` or `eval_<world_id>_<UTC>` |
 | `EPUCK_MAZE_POLICY_PATH` | saved `.npz` Q-table to load in eval mode (overrides `policy_path`) |
-| `EPUCK_MAZE_POLICY_RUN_TAG` | fallback training run whose `q_table.npz` eval loads when the saved policy is missing |
-| `EPUCK_MAZE_RUNS_DIR` | alternate runs directory |
+| `EPUCK_MAZE_POLICY_RUN_TAG` | fallback training run whose `q_table.npz` eval loads when `policy_path` is unset/missing |
+| `EPUCK_MAZE_RUNS_DIR` | alternate runs directory (default `data/runs`) |
 | `EPUCK_MAZE_TRAIN_EPISODES` | override `training.episodes` |
 | `EPUCK_MAZE_EVAL_EPISODES` | override `training.eval_episodes` / `eval.episodes` |
 | `EPUCK_MAZE_MAX_TRAIN_STEPS` | override `qlearning.max_macro_steps_train` |
 | `EPUCK_MAZE_MAX_EVAL_STEPS` | override `qlearning.max_macro_steps_eval` and `eval.max_macro_steps` |
 
+World selection priority is: `EPUCK_MAZE_WORLD` env, then the world currently
+loaded in Webots, then a non-`auto` `world` in config, then
+`worlds/epuck_maze.wbt`. `config.json` geometry keys other than `cell_pitch`
+and `start_heading_deg` are ignored; grid size, start pose, goal cell and
+blocked cells always come from the resolved world file.
+
 ---
 
 ## 2. Maze and world
+
+The baseline world `worlds/epuck_maze.wbt` is:
 
 - **Grid**: 6 x 6 cells, cell pitch **0.34 m**.
 - **Corridor clear width**: 0.30 m (pitch minus 0.04 m wall thickness).
@@ -134,6 +196,39 @@ PROTO and `supervisor TRUE` on the robot. The Supervisor is used **only** to
 teleport the robot to the start pose between episodes and to record the hidden
 ground-truth pose for evaluation/logging. The controller never reads the
 Supervisor pose for decisions.
+
+### Additional maze worlds
+
+Seven more demanding worlds live in `worlds/` alongside the baseline. They are
+generated deterministically by `tools/generate_maze_worlds.py`; `worlds/README.md`
+and `worlds/maze_worlds.json` give the full index, wall data, generator seeds
+and exact shortest routes.
+
+| World file | Grid | Type | Goal cell | Accessible cells | Shortest route (F + T = macros) |
+| --- | --- | --- | --- | ---: | --- |
+| `epuck_maze_6x6_hard.wbt` | 6 x 6 | perfect, seed 210 | (5, 5) | 36 | 32 + 22 = **54** |
+| `epuck_maze_8x8.wbt` | 8 x 8 | perfect, seed 352 | (7, 7) | 64 | 54 + 40 = **94** |
+| `epuck_maze_8x8_loops.wbt` | 8 x 8 | braided, 12 loops | (7, 7) | 64 | 32 + 19 = **51** |
+| `epuck_maze_9x9_spiral.wbt` | 9 x 9 | single-path spiral | (4, 4) | 81 | 80 + 16 = **96** |
+| `epuck_maze_9x9_rooms.wbt` | 9 x 9 | rooms + 9 pillar cells | (8, 8) | 72 | 34 + 29 = **63** |
+| `epuck_maze_10x10.wbt` | 10 x 10 | perfect, seed 112 | (9, 9) | 100 | 72 + 49 = **121** |
+| `epuck_maze_12x12.wbt` | 12 x 12 | perfect, seed 38 | (11, 11) | 144 | 106 + 77 = **183** |
+
+All eight worlds use the same e-puck PROTO, `supervisor TRUE`, controller
+`epuck_maze`, 32 ms basic time step, 0.34 m cell pitch, 0.30 m corridor clear
+width, 0.04 m x 0.12 m walls, blue start pad at cell (0, 0) heading east and a
+green goal pad (the goal cell differs per world as listed).
+
+The controller is world-configurable: it reads the active Webots world path,
+parses grid size, start/goal pads, walls and blocked pillar cells directly
+from the `.wbt` file, and cross-checks the parsed graph and shortest route
+against `worlds/maze_worlds.json` when the SHA-256 matches. Launching any of
+these worlds with the shipped `config.json` therefore trains on that world
+with no geometry edits and with per-world auto schedules. Q-tables remain
+maze-specific, so train a fresh table on a world before evaluating on it.
+World parsing/validation lives in `controllers/epuck_maze/world_geometry.py`;
+blocked pillar cells are also excluded from Q-states by
+`q_agent.state_cell`.
 
 ---
 
@@ -182,15 +277,15 @@ For every macro action:
 
 ```
 r = -0.05                                        (step cost)
-  + 0.10 * (Manhattan(s) - Manhattan(s'))       (distance shaping to (5,5))
+  + 0.10 * (Manhattan(s) - Manhattan(s'))       (distance shaping to the world's goal cell)
   - 1.50 if the forward action aborted           (wall / impact collision)
-  + 60.0 if the new odometry cell is (5,5)       (goal)
+  + 60.0 if the new odometry cell is the goal    (goal cell from the resolved world)
 ```
 
 Shaping is based on the Manhattan distance to the goal cell, so the agent is
 guided toward the goal area but still has to learn the non-monotonic detours
-of the perfect maze (e.g. the wall at `(1,5)` facing east requires turning
-north and temporarily increasing Manhattan distance).
+of the maze (in the baseline 6 x 6 world, e.g. the wall at `(1,5)` facing east
+requires turning north and temporarily increasing Manhattan distance).
 
 ### Update rule and learning schedule
 
@@ -202,7 +297,10 @@ Q(s,a) <- Q(s,a) + alpha * [r + gamma * max_a' Q(s',a') * (1 - terminal) - Q(s,a
 
 - `alpha`: linear 0.35 -> 0.12 over the training episodes.
 - `gamma`: 0.98.
-- `epsilon`: linear 0.95 -> 0.20 over the first 35 episodes (epsilon-greedy).
+- `epsilon`: linear 0.95 -> 0.20 over the first `epsilon_decay_episodes`
+  episodes (epsilon-greedy). With `auto`, decay = 35 for the baseline 6 x 6
+  world (55 episodes) and scales with the world's auto episode count; see the
+  table in Section 1 for every world.
 - `Q` initialised to 0 for every new state-action pair (optimistic initialisation
   is **not** used).
 - `terminal` is true only when the robot reaches the goal; timeouts still
@@ -225,14 +323,17 @@ Q(s,a) <- Q(s,a) + alpha * [r + gamma * max_a' Q(s',a') * (1 - terminal) - Q(s,a
   tabular Q-learning row; the fallback only decides which stored row is read.
   (The policy-map plot uses the visit-weighted average of the same Q-rows for
   display only.)
-- Episode ends on reaching cell `(5,5)` by odometry or at the macro-step limit
-  (75 during training, 160 in post-training/eval). Reaching the goal ends the
-  episode with the +60 reward and zero bootstrap. Evaluation and post-training
-  evaluation are greedy from the frozen Q-table and do not modify visit
-  counters.
+- Episode ends on reaching the world's goal cell by odometry or at the
+  macro-step limit (`max_macro_steps_train` during training,
+  `max_macro_steps_eval` in post-training/eval; both `auto` by default and
+  scaled per world, with baseline values 75 training and 160 eval).
+  Reaching the goal ends the episode with the +60 reward and zero bootstrap.
+  Evaluation and post-training evaluation are greedy from the frozen Q-table
+  and do not modify visit counters.
 
-Training: **55 episodes** from the start pose, followed by **3 greedy
-post-training episodes** with `epsilon = 0`, `alpha = 0`, no learning, and a
+For the baseline 6 x 6 world the auto defaults reproduce the original run:
+**55 training episodes** from the start pose, followed by **3 greedy
+post-training episodes** with `epsilon = 0`, `alpha = 0`, no learning, and the
 160-step limit. A Q-table snapshot is saved after every training episode
 (`q_snapshots/q_ep_NNN.npz`).
 
@@ -317,28 +418,47 @@ separates impacts from cruising noise.
 ```text
 epuck-maze/
   worlds/
-    epuck_maze.wbt          maze world, walls, pads, e-puck (Supervisor enabled)
+    epuck_maze.wbt          baseline 6 x 6 maze world
+    epuck_maze_6x6_hard.wbt
+    epuck_maze_8x8.wbt
+    epuck_maze_8x8_loops.wbt
+    epuck_maze_9x9_spiral.wbt
+    epuck_maze_9x9_rooms.wbt
+    epuck_maze_10x10.wbt
+    epuck_maze_12x12.wbt
+    maze_worlds.json        geometry, counts, shortest routes, hashes
+    README.md               world index, construction, usage
   controllers/
     epuck_maze/
-      epuck_maze.py         runner: episodes, rewards, training/eval loops, finish
-      q_agent.py            tabular Q agent, replay buffer, state derivation
+      epuck_maze.py         runner: world-aware config, episodes, rewards, loops, finish
+      q_agent.py            tabular Q agent, replay buffer, state derivation (blocked-cell safe)
       navigation.py         closed-loop F/L/R/B macro-action primitives
       robot_io.py           devices, filters, motor realism, odometry, teleport
       telemetry.py          streaming CSV/JSON writers, snapshots, done marker
-      maze_config.py        default config, JSON + environment loading
-      config.json           active configuration (eval mode by default)
+      maze_config.py        training-first defaults, JSON + env loading, world resolution
+      world_geometry.py     .wbt parser/validator + maze_worlds.json cross-check
+      config.json           active training-first config (mode train, world auto, run_tag auto)
+      config_eval_6x6.json  eval preset loading the archived 6 x 6 best policy
   tools/
-    analyze_run.py          report + plots from recorded runs
-    build_epuck_maze_world.py  world generator / maze validation helper
+    analyze_run.py          world-aware report + plots from recorded runs
+    generate_maze_worlds.py deterministic generator for the additional worlds
+    archive_6x6_dataset.py  read-only dataset archive builder/verifier
   data/
+    datasets/
+      epuck_maze_6x6_qlearning/
+        train/              complete 55-episode run + 3 post-eval + snapshots
+        eval/               complete greedy eval_demo run
+        policy/             saved best 6 x 6 Q-table + manifest/config/calibration
+        manifest.json, README.md
     policies/
       epuck_maze_6x6_qlearning_best.npz/.csv/.json
       epuck_maze_6x6_qlearning_best_config.json
       epuck_maze_6x6_qlearning_best_calibration.json
       README.md
     runs/
-      train_qlearning/      full training run (55 episodes + 3 post-eval)
-      eval_demo/            greedy demo run (1 episode) loading the saved policy
+      train_qlearning/      original 6 x 6 training run (left untouched)
+      eval_demo/            original greedy demo run loading the saved policy
+      <auto train/eval tags> new per-world runs created by training-first config
   report/
     summary.md, metrics.json, plots/*.png
 ```
@@ -373,10 +493,34 @@ Inside `data/runs/<run_tag>/`:
 `data/runs/eval_demo/` uses the same structure for the single greedy demo
 episode, plus the analysis report adds plots under `report/plots/`.
 
-The archived best Q-table is stored outside any run folder in `data/policies/`
-(`epuck_maze_6x6_qlearning_best.npz`, `.csv`, manifest `.json`, copies of the
-training `config_used.json` and `calibration.json`, and a short `README.md`);
-see Section 1 and `data/policies/README.md`.
+Each run's `config_used.json` records the resolved world (`world`,
+`world_id`, `_meta.world_path`, `_meta.active_webots_world`,
+`_meta.world_sha256`) and the resolved `maze` geometry (grid, start/goal,
+blocked cells, accessible cells, shortest route), so datasets are
+self-describing and `analyze_run.py` can resolve each run's geometry offline.
+`done.json` also records `world`, `world_id`, `grid`, `accessible_cells` and
+`shortest_macro_steps`.
+
+The archived best Q-table is stored outside any run folder in
+`data/policies/` (`epuck_maze_6x6_qlearning_best.npz`, `.csv`, manifest
+`.json`, copies of the training `config_used.json` and `calibration.json`, and
+a short `README.md`).
+
+The complete first 6 x 6 dataset is additionally archived read-only under
+`data/datasets/epuck_maze_6x6_qlearning/`:
+
+| Path | Contents |
+| --- | --- |
+| `train/` | byte-for-byte copy of `data\runs\train_qlearning` (55 training + 3 post-eval episodes, CSV/JSON logs, 55 Q snapshots, final Q-table) |
+| `eval/` | byte-for-byte copy of `data\runs\eval_demo` (1 greedy eval episode) |
+| `policy/` | copy of the saved best policy archive files |
+| `manifest.json` | schema `epuck_maze_dataset_v1`: every file's source, size and SHA-256, CSV row counts, verified train/eval/Q-table summary, policy hash |
+| `README.md` | archive description, loading snippet and integrity notes |
+
+Archive integrity is checked with
+`python tools\archive_6x6_dataset.py --verify-only`; the archive builder
+(`tools\archive_6x6_dataset.py`) refuses to overwrite an existing archive
+unless `--force` is passed explicitly.
 
 ---
 
@@ -418,8 +562,11 @@ rendering). Every number below is read from the recorded CSV/JSON files.
 | Accelerometer | `|a|` max 9.91 m/s^2 (gravity), impact detector median 0.019 / max 0.099 m/s^2, below the 0.20 threshold (clean run, no impacts) |
 | Camera | brightness 31.8..119.0 grey, frames refreshed on 12.5% of ticks (every 8th tick); `vision_band` 0/1/2 = 7 / 28 / 1 transitions |
 
-The saved policy is preserved for later use in `data/policies/` (see Section 1);
-default eval mode loads it with no environment variables required.
+The saved policy and the complete first 6 x 6 run datasets are preserved for
+later use in `data/datasets/epuck_maze_6x6_qlearning/` and `data/policies/`
+(see Section 1). The shipped default config is now training-first; the eval
+preset `EPUCK_MAZE_CONFIG=config_eval_6x6.json` loads the archived dataset
+policy for greedy 6 x 6 evaluation.
 
 ---
 
@@ -444,10 +591,11 @@ default eval mode loads it with no environment variables required.
 
 ## 9. Limitations and notes
 
-- The task is deterministic and the maze is fixed; the agent learns a Q-table
-  for this maze and the discrete pose/context grid. It is not a general
-  vision-based maze solver and does not transfer to other mazes without
-  retraining (the Q-table has no generalisation beyond the pose fallback).
+- Each world is deterministic, and a Q-table is keyed by grid/odometry pose
+  cells, so it is maze-specific. The world-aware controller now works on every
+  generated maze world in `worlds/` (including pillar/blocked cells), but each
+  world needs its own training run/Q-table and does not transfer across mazes
+  without retraining; it is not a general vision-based maze solver.
 - Goal detection for learning/termination uses the odometry cell estimate.
   Ground-truth success is always logged separately and is the metric reported
   in the report; the two matched in the runs recorded here.
@@ -455,13 +603,17 @@ default eval mode loads it with no environment variables required.
   the recorded run); their Q-rows do not exist. Greedy evaluation relies on the
   learned rows along the route and the context-level backoff for under-visited
   sensor contexts.
-- The saved `data/policies/epuck_maze_6x6_qlearning_best.*` files are a
-  snapshot of the best run; retraining with `EPUCK_MAZE_RUN_TAG=train_qlearning`
-  refreshes the run folder but does not overwrite the archive unless you copy
-  the new table over it.
-- Camera/light/IR raw values and thresholds are calibrated for this arena and
-  lighting; changing the world lighting or e-puck camera exposure requires
-  recalibrating `config.json` sensor thresholds.
+- The saved `data/policies/epuck_maze_6x6_qlearning_best.*` files and the
+  `data/datasets/epuck_maze_6x6_qlearning/` archive are read-only snapshots of
+  the first best 6 x 6 run. Training-first defaults create auto-tagged run
+  folders and never touch them. Retraining with
+  `EPUCK_MAZE_RUN_TAG=train_qlearning` refreshes only that active run folder;
+  copy a new table into `data/policies/` manually if you want to promote it,
+  and rebuild/re-verify the dataset archive explicitly if desired.
+- Camera/light/IR raw values and thresholds are calibrated for the generated
+  arena family and its lighting; custom worlds with different lighting,
+  materials or corridor dimensions may require recalibrating `config.json`
+  sensor thresholds (each run logs fresh calibration and sensor ranges).
 - The e-puck camera is deliberately sampled at ~3.9 fps and the motor layer
   adds slew/saturation/quantisation, so datasets are noisier and slower than
   an ideal kinematic simulation.

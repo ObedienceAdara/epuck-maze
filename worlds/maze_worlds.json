@@ -1,0 +1,2659 @@
+{
+  "schema": "epuck_maze_worlds_v1",
+  "generated_by": "tools/generate_maze_worlds.py",
+  "note": "Deterministic Webots R2027a e-puck maze worlds. The original baseline file is read-only here.",
+  "common": {
+    "cell_pitch_m": 0.34,
+    "wall_thickness_m": 0.04,
+    "wall_height_m": 0.12,
+    "corridor_clear_width_m": 0.3,
+    "basic_time_step_ms": 32,
+    "robot_proto": "E-puck",
+    "robot_controller": "epuck_maze",
+    "robot_supervisor": true,
+    "start_heading": "east",
+    "actions": [
+      "F (forward 0.34 m)",
+      "L (+90 deg)",
+      "R (-90 deg)",
+      "B (180 deg)"
+    ]
+  },
+  "files": {
+    "worlds_dir": "worlds/",
+    "manifest": "worlds/maze_worlds.json",
+    "readme": "worlds/README.md"
+  },
+  "worlds": [
+    {
+      "id": "epuck_maze",
+      "file": "epuck_maze.wbt",
+      "title": "e-puck Maze",
+      "family": "perfect",
+      "description": "Original 6 x 6 perfect maze and default project world (kept unchanged).",
+      "notes": "Baseline world; the archived 6 x 6 dataset and saved policy target this layout, and training-first controller defaults run on whichever maze world is loaded.",
+      "generator": {
+        "algorithm": "original_baseline_world_unchanged",
+        "seed": null
+      },
+      "grid": {
+        "cells_x": 6,
+        "cells_y": 6,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          2.04,
+          2.04
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 25,
+        "vertical_count": 14,
+        "horizontal_count": 11
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -0.85,
+          -0.85
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          5,
+          5
+        ],
+        "xy_m": [
+          0.85,
+          0.85
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 36,
+        "blocked_cells": 0,
+        "open_edges": 35,
+        "cycles": 0,
+        "dead_ends": 7,
+        "junction_cells": 5
+      },
+      "shortest_path": {
+        "macro_steps": 36,
+        "forward_moves": 22,
+        "turn_actions": 14,
+        "actions": "FFFLFFLFLFRFRFLFRFFFRFRFLFRFLFLFFRFF",
+        "final_heading": "east",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "ef4f83ffb1f6c46eccb209378d7639905706afd32c853d69d0b948e9b4945011"
+    },
+    {
+      "id": "6x6_hard",
+      "file": "epuck_maze_6x6_hard.wbt",
+      "title": "e-puck Maze 6x6 Hard",
+      "family": "perfect",
+      "description": "6 x 6 perfect maze (recursive backtracker, seed 210) with a long winding shortest route, much harder than the default 6 x 6 world.",
+      "notes": "Same 2.04 m arena as the baseline; good first harder 6 x 6 world.",
+      "generator": {
+        "algorithm": "recursive_backtracker_dfs",
+        "seed": 210
+      },
+      "grid": {
+        "cells_x": 6,
+        "cells_y": 6,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          2.04,
+          2.04
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 25,
+        "vertical_count": 13,
+        "horizontal_count": 12
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -0.85,
+          -0.85
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          5,
+          5
+        ],
+        "xy_m": [
+          0.85,
+          0.85
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 36,
+        "blocked_cells": 0,
+        "open_edges": 35,
+        "cycles": 0,
+        "dead_ends": 5,
+        "junction_cells": 3
+      },
+      "shortest_path": {
+        "macro_steps": 54,
+        "forward_moves": 32,
+        "turn_actions": 22,
+        "actions": "LFRFRFLFFFLFRFLFFFLFLFRFLFFRFRFFLFLFRFRFFFRFFRFLFLFRFF",
+        "final_heading": "east",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "ce92f4f0cc4cbf39c1e21b7c6d530ca18b7fe188ffda8b5d27ae42ba82dbaa44"
+    },
+    {
+      "id": "8x8",
+      "file": "epuck_maze_8x8.wbt",
+      "title": "e-puck Maze 8x8",
+      "family": "perfect",
+      "description": "8 x 8 perfect maze (recursive backtracker, seed 352), 64 cells and a long winding corridor with no loops.",
+      "notes": "First larger grid; 2.72 m arena.",
+      "generator": {
+        "algorithm": "recursive_backtracker_dfs",
+        "seed": 352
+      },
+      "grid": {
+        "cells_x": 8,
+        "cells_y": 8,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          2.72,
+          2.72
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 49,
+        "vertical_count": 23,
+        "horizontal_count": 26
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.19,
+          -1.19
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          7,
+          7
+        ],
+        "xy_m": [
+          1.19,
+          1.19
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 64,
+        "blocked_cells": 0,
+        "open_edges": 63,
+        "cycles": 0,
+        "dead_ends": 5,
+        "junction_cells": 3
+      },
+      "shortest_path": {
+        "macro_steps": 94,
+        "forward_moves": 54,
+        "turn_actions": 40,
+        "actions": "LFRFRFLFLFRFRFLFLFRFFRFLFLFFFFLFFLFLFRFRFFRFLFFRFLFLFFRFRFFFRFLFLFRFRFFRFFLFRFLFLFRFLFLFRFRFFF",
+        "final_heading": "east",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            7
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "4213bb7d04e655980e6bc89dffcd1a2e6edfffe496fa8b084498f47787c9079d"
+    },
+    {
+      "id": "8x8_loops",
+      "file": "epuck_maze_8x8_loops.wbt",
+      "title": "e-puck Maze 8x8 Loops",
+      "family": "loops",
+      "description": "8 x 8 braided, loop-rich maze: the 8 x 8 seed-352 layout with 12 extra openings (dead-end walls first, then other closed walls), giving 12 independent cycles, many alternative routes and a still-long shortest route.",
+      "notes": "Loop-rich counterpart to epuck_maze_8x8.wbt; tests route choice/replanning.",
+      "generator": {
+        "algorithm": "braided_dfs_extra_openings",
+        "seed": 352,
+        "extra_openings": 12,
+        "min_shortest_macro_steps": 51,
+        "added_openings": [
+          {
+            "kind": "v",
+            "a": 4,
+            "b": 6
+          },
+          {
+            "kind": "h",
+            "a": 3,
+            "b": 3
+          },
+          {
+            "kind": "h",
+            "a": 5,
+            "b": 1
+          },
+          {
+            "kind": "v",
+            "a": 1,
+            "b": 0
+          },
+          {
+            "kind": "h",
+            "a": 7,
+            "b": 6
+          },
+          {
+            "kind": "v",
+            "a": 6,
+            "b": 6
+          },
+          {
+            "kind": "h",
+            "a": 4,
+            "b": 2
+          },
+          {
+            "kind": "v",
+            "a": 2,
+            "b": 1
+          },
+          {
+            "kind": "v",
+            "a": 4,
+            "b": 5
+          },
+          {
+            "kind": "v",
+            "a": 5,
+            "b": 3
+          },
+          {
+            "kind": "h",
+            "a": 6,
+            "b": 2
+          },
+          {
+            "kind": "h",
+            "a": 6,
+            "b": 4
+          }
+        ]
+      },
+      "grid": {
+        "cells_x": 8,
+        "cells_y": 8,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          2.72,
+          2.72
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 37,
+        "vertical_count": 17,
+        "horizontal_count": 20
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.19,
+          -1.19
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          7,
+          7
+        ],
+        "xy_m": [
+          1.19,
+          1.19
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 64,
+        "blocked_cells": 0,
+        "open_edges": 75,
+        "cycles": 12,
+        "dead_ends": 0,
+        "junction_cells": 22
+      },
+      "shortest_path": {
+        "macro_steps": 51,
+        "forward_moves": 32,
+        "turn_actions": 19,
+        "actions": "FFLFRFRFLFLFFFLFLFRFFFRFFFRFLFLFRFRFFRFFLFFFLFRFFLF",
+        "final_heading": "north",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "e6cc24e75846b8a80dc933501e6aa25b43c6fceaa65ecbebeb5bb5b1d8b58ed1"
+    },
+    {
+      "id": "9x9_spiral",
+      "file": "epuck_maze_9x9_spiral.wbt",
+      "title": "e-puck Maze 9x9 Spiral",
+      "family": "spiral",
+      "description": "9 x 9 single-corridor spiral maze: one Hamiltonian path visits all 81 cells from start (0,0) to the centre cell (4,4); no cycles and no branches, so the robot must wind through four concentric rings.",
+      "notes": "Goal is the centre cell (4,4), not the opposite corner.",
+      "generator": {
+        "algorithm": "concentric_ring_spiral_hamiltonian_path",
+        "rings": [
+          {
+            "ring": 0,
+            "ring_cells": 32,
+            "entry": [
+              0,
+              0
+            ],
+            "exit": [
+              0,
+              1
+            ],
+            "next_entry": [
+              1,
+              1
+            ],
+            "direction": "clockwise"
+          },
+          {
+            "ring": 1,
+            "ring_cells": 24,
+            "entry": [
+              1,
+              1
+            ],
+            "exit": [
+              1,
+              2
+            ],
+            "next_entry": [
+              2,
+              2
+            ],
+            "direction": "clockwise"
+          },
+          {
+            "ring": 2,
+            "ring_cells": 16,
+            "entry": [
+              2,
+              2
+            ],
+            "exit": [
+              2,
+              3
+            ],
+            "next_entry": [
+              3,
+              3
+            ],
+            "direction": "clockwise"
+          },
+          {
+            "ring": 3,
+            "ring_cells": 8,
+            "entry": [
+              3,
+              3
+            ],
+            "exit": [
+              3,
+              4
+            ],
+            "next_entry": [
+              4,
+              4
+            ],
+            "direction": "clockwise"
+          }
+        ]
+      },
+      "grid": {
+        "cells_x": 9,
+        "cells_y": 9,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          3.06,
+          3.06
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 64,
+        "vertical_count": 28,
+        "horizontal_count": 36
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.36,
+          -1.36
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          4,
+          4
+        ],
+        "xy_m": [
+          0.0,
+          0.0
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 81,
+        "blocked_cells": 0,
+        "open_edges": 80,
+        "cycles": 0,
+        "dead_ends": 2,
+        "junction_cells": 0
+      },
+      "shortest_path": {
+        "macro_steps": 96,
+        "forward_moves": 80,
+        "turn_actions": 16,
+        "actions": "FFFFFFFFLFFFFFFFFLFFFFFFFFLFFFFFFFLFFFFFFFLFFFFFFLFFFFFFLFFFFFLFFFFFLFFFFLFFFFLFFFLFFFLFFLFFLFLF",
+        "final_heading": "east",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "225d996f417be6ade0a9d0a2bbc78d383448acee70098e724569c7cc41a95696"
+    },
+    {
+      "id": "9x9_rooms",
+      "file": "epuck_maze_9x9_rooms.wbt",
+      "title": "e-puck Maze 9x9 Rooms",
+      "family": "rooms",
+      "description": "9 x 9 chambers-and-pillars maze: nine 3 x 3 rooms, each with an enclosed central pillar cell, joined by single-cell doorways in a perfect 3 x 3 room-level maze. Open rooms, wide sight lines and a loop inside every room.",
+      "notes": "Wide rooms with central pillar cells; strong structural contrast to corridor mazes.",
+      "generator": {
+        "algorithm": "rooms_and_pillars",
+        "seed": 300,
+        "room_size_cells": 3,
+        "rooms_per_side": 3,
+        "doors": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          [
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        ]
+      },
+      "grid": {
+        "cells_x": 9,
+        "cells_y": 9,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          3.06,
+          3.06
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 64,
+        "vertical_count": 34,
+        "horizontal_count": 30
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.36,
+          -1.36
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          8,
+          8
+        ],
+        "xy_m": [
+          1.36,
+          1.36
+        ]
+      },
+      "blocked_cells": [
+        [
+          1,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 72,
+        "blocked_cells": 9,
+        "open_edges": 80,
+        "cycles": 9,
+        "dead_ends": 0,
+        "junction_cells": 16
+      },
+      "shortest_path": {
+        "macro_steps": 63,
+        "forward_moves": 34,
+        "turn_actions": 29,
+        "actions": "LFFRFLFLFRFFRFLFRFLFRFRFLFRFLFRFFRFLFLFRFLFLFRFLFLFRFFRFLFRFLFF",
+        "final_heading": "north",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            8
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "208adc8c07b3fa6157277f1fd9c11755181b5f829bff11dfb4e5eb52be49c64c"
+    },
+    {
+      "id": "10x10",
+      "file": "epuck_maze_10x10.wbt",
+      "title": "e-puck Maze 10x10",
+      "family": "perfect",
+      "description": "10 x 10 perfect maze (recursive backtracker, seed 112), 100 cells; 3.40 m arena.",
+      "notes": "Mid-size perfect maze before the 12 x 12 world.",
+      "generator": {
+        "algorithm": "recursive_backtracker_dfs",
+        "seed": 112
+      },
+      "grid": {
+        "cells_x": 10,
+        "cells_y": 10,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          3.4,
+          3.4
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 81,
+        "vertical_count": 43,
+        "horizontal_count": 38
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.53,
+          -1.53
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          9,
+          9
+        ],
+        "xy_m": [
+          1.53,
+          1.53
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 100,
+        "blocked_cells": 0,
+        "open_edges": 99,
+        "cycles": 0,
+        "dead_ends": 11,
+        "junction_cells": 9
+      },
+      "shortest_path": {
+        "macro_steps": 121,
+        "forward_moves": 72,
+        "turn_actions": 49,
+        "actions": "LFFFFRFLFRFRFFLFLFRFRFFRFLFRFRFLFLFFLFFFFFFFLFFLFRFLFRFRFFLFLFFRFFLFFLFLFRFRFFRFFLFLFRFRFLFRFFRFRFLFLFRFFFRFLFLFRFFRFLFLF",
+        "final_heading": "north",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            5,
+            9
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            9,
+            9
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "c2facb039866d2769dbacdecb2836ba291ae3256e423e516d793a6ad42ec8b36"
+    },
+    {
+      "id": "12x12",
+      "file": "epuck_maze_12x12.wbt",
+      "title": "e-puck Maze 12x12",
+      "family": "perfect",
+      "description": "12 x 12 perfect maze (recursive backtracker, seed 38), 144 cells; largest generated world at a 4.08 m arena size.",
+      "notes": "Largest grid; expect much longer episodes and training than 6 x 6.",
+      "generator": {
+        "algorithm": "recursive_backtracker_dfs",
+        "seed": 38
+      },
+      "grid": {
+        "cells_x": 12,
+        "cells_y": 12,
+        "cell_pitch_m": 0.34,
+        "floor_size_m": [
+          4.08,
+          4.08
+        ],
+        "corridor_clear_width_m": 0.3
+      },
+      "walls": {
+        "thickness_m": 0.04,
+        "height_m": 0.12,
+        "interior_count": 121,
+        "vertical_count": 54,
+        "horizontal_count": 67
+      },
+      "start": {
+        "cell": [
+          0,
+          0
+        ],
+        "xy_m": [
+          -1.87,
+          -1.87
+        ],
+        "heading": "east"
+      },
+      "goal": {
+        "cell": [
+          11,
+          11
+        ],
+        "xy_m": [
+          1.87,
+          1.87
+        ]
+      },
+      "blocked_cells": [],
+      "graph": {
+        "connected": true,
+        "accessible_cells": 144,
+        "blocked_cells": 0,
+        "open_edges": 143,
+        "cycles": 0,
+        "dead_ends": 16,
+        "junction_cells": 14
+      },
+      "shortest_path": {
+        "macro_steps": 183,
+        "forward_moves": 106,
+        "turn_actions": 77,
+        "actions": "LFFRFFLFLFFRFRFFLFFFLFFRFFRFLFLFRFRFFRFLFFLFRFRFLFRFLFLFRFFLFRFRFFRFLFLFRFRFFLFRFRFFLFFFRFLFFLFLFRFFLFRFRFLFLFFRFRFFLFFLFRFLFFLFLFRFRFFLFRFFRFRFLFRFLFLFFLFRFLFRFLFLFRFRFLFLFRFRFLFFFFF",
+        "final_heading": "north",
+        "route_cells": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            1,
+            10
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            1,
+            11
+          ],
+          [
+            2,
+            11
+          ],
+          [
+            2,
+            10
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            4,
+            11
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            6,
+            10
+          ],
+          [
+            6,
+            9
+          ],
+          [
+            7,
+            9
+          ],
+          [
+            7,
+            10
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            9,
+            9
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            8,
+            7
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            5,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            8,
+            1
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            8,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            9,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            11,
+            10
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        "actions_legend": {
+          "F": "forward 0.34 m",
+          "L": "+90 deg",
+          "R": "-90 deg",
+          "B": "180 deg"
+        },
+        "method": "BFS over (cell, heading), every macro action costs 1"
+      },
+      "sha256": "aa01c37c0e137f579ff22fccaebc24af7b903d325e1d4c548c7640dad1e1d35b"
+    }
+  ]
+}

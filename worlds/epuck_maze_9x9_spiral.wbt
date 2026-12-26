@@ -1,0 +1,1242 @@
+#VRML_SIM R2027a utf8
+
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/backgrounds/protos/TexturedBackground.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/objects/floors/protos/RectangleArena.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2027a/projects/robots/gctronic/e-puck/protos/E-puck.proto"
+
+WorldInfo {
+  info [
+    "e-puck maze project"
+    "9 x 9 single-corridor spiral maze: one Hamiltonian path visits all 81 cells from start (0,0) to the centre cell (4,4); no cycles and no branches, so the robot must wind through four concentric rings."
+    "Grid: 9 x 9 cells, cell pitch 0.34 m, corridor clear width 0.3 m."
+    "Start: blue pad at cell (0, 0), world (-1.36, -1.36), heading east."
+    "Goal: green pad at cell (4, 4), world (0, 0)."
+    "Shortest macro route: 80 forward + 16 turn actions = 96 macros."
+  ]
+  title "e-puck Maze 9x9 Spiral"
+  basicTimeStep 32
+}
+Viewpoint {
+  orientation 0 1 0 1.570796
+  position 0 0 5.7
+  fieldOfView 0.95
+}
+TexturedBackground {
+}
+TexturedBackgroundLight {
+}
+RectangleArena {
+  name "maze arena"
+  floorSize 3.06 3.06
+  floorTileSize 3.06 3.06
+  floorAppearance PBRAppearance {
+    baseColor 0.82 0.83 0.85
+    roughness 0.9
+    metalness 0
+  }
+  wallThickness 0.04
+  wallHeight 0.12
+  wallAppearance PBRAppearance {
+    baseColor 0.08 0.18 0.30
+    roughness 0.55
+    metalness 0.05
+  }
+}
+
+Solid {
+  translation -1.36 -1.36 0.0005
+  name "start pad"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.12 0.42 0.85
+        roughness 0.8
+        metalness 0
+      }
+      geometry Cylinder {
+        height 0.001
+        radius 0.085
+      }
+    }
+  ]
+}
+
+Solid {
+  translation 0 0 0.0005
+  name "goal pad"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.10 0.70 0.35
+        roughness 0.8
+        metalness 0
+      }
+      geometry Cylinder {
+        height 0.001
+        radius 0.085
+      }
+    }
+  ]
+}
+
+Solid {
+  translation 1.19 -1.02 0.06
+  name "maze_wall_v_8_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_1 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_1
+}
+
+Solid {
+  translation -1.19 -0.68 0.06
+  name "maze_wall_v_1_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_2 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_2
+}
+
+Solid {
+  translation 0.85 -0.68 0.06
+  name "maze_wall_v_7_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_7_2 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_7_2
+}
+
+Solid {
+  translation 1.19 -0.68 0.06
+  name "maze_wall_v_8_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_2 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_2
+}
+
+Solid {
+  translation -1.19 -0.34 0.06
+  name "maze_wall_v_1_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_3 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_3
+}
+
+Solid {
+  translation -0.85 -0.34 0.06
+  name "maze_wall_v_2_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_2_3 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_2_3
+}
+
+Solid {
+  translation 0.51 -0.34 0.06
+  name "maze_wall_v_6_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_6_3 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_6_3
+}
+
+Solid {
+  translation 0.85 -0.34 0.06
+  name "maze_wall_v_7_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_7_3 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_7_3
+}
+
+Solid {
+  translation 1.19 -0.34 0.06
+  name "maze_wall_v_8_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_3 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_3
+}
+
+Solid {
+  translation -1.19 0 0.06
+  name "maze_wall_v_1_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_4
+}
+
+Solid {
+  translation -0.85 0 0.06
+  name "maze_wall_v_2_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_2_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_2_4
+}
+
+Solid {
+  translation -0.51 0 0.06
+  name "maze_wall_v_3_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_3_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_3_4
+}
+
+Solid {
+  translation 0.17 0 0.06
+  name "maze_wall_v_5_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_5_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_5_4
+}
+
+Solid {
+  translation 0.51 0 0.06
+  name "maze_wall_v_6_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_6_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_6_4
+}
+
+Solid {
+  translation 0.85 0 0.06
+  name "maze_wall_v_7_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_7_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_7_4
+}
+
+Solid {
+  translation 1.19 0 0.06
+  name "maze_wall_v_8_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_4 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_4
+}
+
+Solid {
+  translation -1.19 0.34 0.06
+  name "maze_wall_v_1_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_5
+}
+
+Solid {
+  translation -0.85 0.34 0.06
+  name "maze_wall_v_2_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_2_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_2_5
+}
+
+Solid {
+  translation -0.51 0.34 0.06
+  name "maze_wall_v_3_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_3_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_3_5
+}
+
+Solid {
+  translation 0.51 0.34 0.06
+  name "maze_wall_v_6_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_6_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_6_5
+}
+
+Solid {
+  translation 0.85 0.34 0.06
+  name "maze_wall_v_7_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_7_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_7_5
+}
+
+Solid {
+  translation 1.19 0.34 0.06
+  name "maze_wall_v_8_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_5 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_5
+}
+
+Solid {
+  translation -1.19 0.68 0.06
+  name "maze_wall_v_1_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_6 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_6
+}
+
+Solid {
+  translation -0.85 0.68 0.06
+  name "maze_wall_v_2_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_2_6 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_2_6
+}
+
+Solid {
+  translation 0.85 0.68 0.06
+  name "maze_wall_v_7_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_7_6 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_7_6
+}
+
+Solid {
+  translation 1.19 0.68 0.06
+  name "maze_wall_v_8_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_6 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_6
+}
+
+Solid {
+  translation -1.19 1.02 0.06
+  name "maze_wall_v_1_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_1_7 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_1_7
+}
+
+Solid {
+  translation 1.19 1.02 0.06
+  name "maze_wall_v_8_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_V_8_7 Box {
+        size 0.04 0.34 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_V_8_7
+}
+
+Solid {
+  translation -1.36 -1.19 0.06
+  name "maze_wall_h_0_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_0_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_0_1
+}
+
+Solid {
+  translation -1.02 -1.19 0.06
+  name "maze_wall_h_1_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_1_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_1_1
+}
+
+Solid {
+  translation -0.68 -1.19 0.06
+  name "maze_wall_h_2_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_2_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_2_1
+}
+
+Solid {
+  translation -0.34 -1.19 0.06
+  name "maze_wall_h_3_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_1
+}
+
+Solid {
+  translation 0 -1.19 0.06
+  name "maze_wall_h_4_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_1
+}
+
+Solid {
+  translation 0.34 -1.19 0.06
+  name "maze_wall_h_5_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_1
+}
+
+Solid {
+  translation 0.68 -1.19 0.06
+  name "maze_wall_h_6_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_6_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_6_1
+}
+
+Solid {
+  translation 1.02 -1.19 0.06
+  name "maze_wall_h_7_1"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_7_1 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_7_1
+}
+
+Solid {
+  translation -1.02 -0.85 0.06
+  name "maze_wall_h_1_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_1_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_1_2
+}
+
+Solid {
+  translation -0.68 -0.85 0.06
+  name "maze_wall_h_2_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_2_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_2_2
+}
+
+Solid {
+  translation -0.34 -0.85 0.06
+  name "maze_wall_h_3_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_2
+}
+
+Solid {
+  translation 0 -0.85 0.06
+  name "maze_wall_h_4_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_2
+}
+
+Solid {
+  translation 0.34 -0.85 0.06
+  name "maze_wall_h_5_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_2
+}
+
+Solid {
+  translation 0.68 -0.85 0.06
+  name "maze_wall_h_6_2"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_6_2 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_6_2
+}
+
+Solid {
+  translation -0.68 -0.51 0.06
+  name "maze_wall_h_2_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_2_3 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_2_3
+}
+
+Solid {
+  translation -0.34 -0.51 0.06
+  name "maze_wall_h_3_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_3 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_3
+}
+
+Solid {
+  translation 0 -0.51 0.06
+  name "maze_wall_h_4_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_3 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_3
+}
+
+Solid {
+  translation 0.34 -0.51 0.06
+  name "maze_wall_h_5_3"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_3 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_3
+}
+
+Solid {
+  translation -0.34 -0.17 0.06
+  name "maze_wall_h_3_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_4 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_4
+}
+
+Solid {
+  translation 0 -0.17 0.06
+  name "maze_wall_h_4_4"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_4 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_4
+}
+
+Solid {
+  translation 0 0.17 0.06
+  name "maze_wall_h_4_5"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_5 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_5
+}
+
+Solid {
+  translation -0.34 0.51 0.06
+  name "maze_wall_h_3_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_6 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_6
+}
+
+Solid {
+  translation 0 0.51 0.06
+  name "maze_wall_h_4_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_6 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_6
+}
+
+Solid {
+  translation 0.34 0.51 0.06
+  name "maze_wall_h_5_6"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_6 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_6
+}
+
+Solid {
+  translation -0.68 0.85 0.06
+  name "maze_wall_h_2_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_2_7 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_2_7
+}
+
+Solid {
+  translation -0.34 0.85 0.06
+  name "maze_wall_h_3_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_7 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_7
+}
+
+Solid {
+  translation 0 0.85 0.06
+  name "maze_wall_h_4_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_7 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_7
+}
+
+Solid {
+  translation 0.34 0.85 0.06
+  name "maze_wall_h_5_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_7 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_7
+}
+
+Solid {
+  translation 0.68 0.85 0.06
+  name "maze_wall_h_6_7"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_6_7 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_6_7
+}
+
+Solid {
+  translation -1.02 1.19 0.06
+  name "maze_wall_h_1_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_1_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_1_8
+}
+
+Solid {
+  translation -0.68 1.19 0.06
+  name "maze_wall_h_2_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_2_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_2_8
+}
+
+Solid {
+  translation -0.34 1.19 0.06
+  name "maze_wall_h_3_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_3_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_3_8
+}
+
+Solid {
+  translation 0 1.19 0.06
+  name "maze_wall_h_4_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_4_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_4_8
+}
+
+Solid {
+  translation 0.34 1.19 0.06
+  name "maze_wall_h_5_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_5_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_5_8
+}
+
+Solid {
+  translation 0.68 1.19 0.06
+  name "maze_wall_h_6_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_6_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_6_8
+}
+
+Solid {
+  translation 1.02 1.19 0.06
+  name "maze_wall_h_7_8"
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.08 0.18 0.30
+        roughness 0.55
+        metalness 0.05
+      }
+      geometry DEF BOX_H_7_8 Box {
+        size 0.34 0.04 0.12
+      }
+    }
+  ]
+  boundingObject USE BOX_H_7_8
+}
+
+DEF EPUCK E-puck {
+  translation -1.36 -1.36 0
+  rotation 0 0 1 0
+  name "e-puck"
+  supervisor TRUE
+  controller "epuck_maze"
+  window "<none>"
+}

@@ -16,6 +16,7 @@ import argparse
 import json
 import math
 import re
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -28,7 +29,17 @@ import pandas as pd
 from matplotlib.patches import Rectangle
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-WORLD_PATH = PROJECT_ROOT / "worlds" / "epuck_maze.wbt"
+CONTROLLER_DIR = PROJECT_ROOT / "controllers" / "epuck_maze"
+if str(CONTROLLER_DIR) not in sys.path:
+    sys.path.insert(0, str(CONTROLLER_DIR))
+
+from world_geometry import (  # noqa: E402
+    DEFAULT_WORLD_REL,
+    geometry_from_run,
+    load_world_geometry,
+)
+
+WORLD_PATH = PROJECT_ROOT / DEFAULT_WORLD_REL
 
 ACTION_NAMES = {0: "F", 1: "L", 2: "R", 3: "B"}
 ACTION_LONG = {"F": "forward", "L": "left", "R": "right", "B": "back"}
@@ -52,49 +63,49 @@ plt.rcParams.update({
 # ----------------------------------------------------------------------
 # World / maze geometry
 # ----------------------------------------------------------------------
-def parse_world(world_path: Path) -> dict:
-    text = world_path.read_text(encoding="utf-8")
-    walls = []
-    pattern = re.compile(
-        r"Solid\s*\{\s*translation\s+(-?[\d.]+)\s+(-?[\d.]+)\s+0\.06\s+name\s+\"maze_wall_([vh])_(\d+)_(\d+)\"",
-        re.S,
-    )
-    for m in pattern.finditer(text):
-        x, y = float(m.group(1)), float(m.group(2))
-        kind, a, b = m.group(3), int(m.group(4)), int(m.group(5))
-        walls.append({"x": x, "y": y, "kind": kind, "a": a, "b": b})
-    basic = re.search(r"basicTimeStep\s+(\d+)", text)
-    dt_ms = int(basic.group(1)) if basic else 32
+def _normalize_geom(geom: dict) -> dict:
+    geom = dict(geom)
+    geom.setdefault("pitch", geom.get("cell_pitch", 0.34))
+    geom.setdefault("cell_pitch", geom.get("pitch", 0.34))
+    geom.setdefault("cells_x", geom.get("cells", 6))
+    geom.setdefault("cells_y", geom.get("cells", geom.get("cells_x", 6)))
+    geom.setdefault("cells", geom.get("cells_x", 6))
+    geom.setdefault("dt_ms", geom.get("basic_time_step_ms", 32))
+    geom.setdefault("blocked_cells", [])
+    if "accessible_cells" not in geom:
+        geom["accessible_cells"] = int(geom["cells_x"]) * int(geom["cells_y"]) - len(geom["blocked_cells"])
+    return geom
 
-    pitch = 0.34
-    cells = 6
-    start_x, start_y = -0.85, -0.85
-    goal_cell = (5, 5)
-    # world grid extent from cell centres + pitch/2
-    half = pitch / 2.0
-    x_min = start_x - half
-    y_min = start_y - half
-    x_max = start_x + (cells - 1) * pitch + half
-    y_max = start_y + (cells - 1) * pitch + half
-    return {
-        "text": text, "walls": walls, "dt_ms": dt_ms, "pitch": pitch, "cells": cells,
-        "start_xy": (start_x, start_y), "goal_cell": goal_cell,
-        "x_min": x_min, "y_min": y_min, "x_max": x_max, "y_max": y_max,
-        "thickness": 0.04,
-    }
+
+def grid_dims(geom: dict) -> tuple[int, int]:
+    nx = int(geom.get("cells_x", geom.get("cells", 6)))
+    ny = int(geom.get("cells_y", geom.get("cells", nx)))
+    return nx, ny
+
+
+def parse_world(world_path: Path) -> dict:
+    """Load world geometry from any generated ``.wbt`` maze world."""
+    return _normalize_geom(load_world_geometry(Path(world_path), PROJECT_ROOT))
+
+
+def geom_for_run(run_dir: Path, explicit_world: str | None = None) -> dict:
+    """Resolve the world geometry recorded by a run (or an explicit override)."""
+    return _normalize_geom(geometry_from_run(run_dir, PROJECT_ROOT, explicit_world))
 
 
 def cell_center(cx: float, cy: float, geom: dict) -> tuple[float, float]:
-    sx, sy = geom["start_xy"]
-    return sx + geom["pitch"] * cx, sy + geom["pitch"] * cy
+    ox, oy = geom.get("grid_origin_xy", geom["start_xy"])
+    p = float(geom.get("cell_pitch", geom.get("pitch", 0.34)))
+    return float(ox) + p * cx, float(oy) + p * cy
 
 
 def world_to_cell(x: float, y: float, geom: dict) -> tuple[int, int]:
-    sx, sy = geom["start_xy"]
-    p = geom["pitch"]
-    cx = int(round((x - sx) / p))
-    cy = int(round((y - sy) / p))
-    return max(0, min(geom["cells"] - 1, cx)), max(0, min(geom["cells"] - 1, cy))
+    ox, oy = geom.get("grid_origin_xy", geom["start_xy"])
+    p = float(geom.get("cell_pitch", geom.get("pitch", 0.34)))
+    nx, ny = grid_dims(geom)
+    cx = int(round((x - float(ox)) / p))
+    cy = int(round((y - float(oy)) / p))
+    return max(0, min(nx - 1, cx)), max(0, min(ny - 1, cy))
 
 
 def wall_sets(geom: dict):
@@ -107,23 +118,45 @@ def wall_sets(geom: dict):
     return V, H
 
 
-def blocked(cell, d, V, H, n=6):
+def blocked(cell, d, V, H, nx=6, ny=None, blocked_cells=()):
+    if ny is None:
+        ny = nx
     cx, cy = cell
+    if (cx, cy) in blocked_cells:
+        return True
     if d == 0:
-        return (cx + 1, cy) in V or cx == n - 1
+        return (cx + 1, cy) in V or cx == nx - 1
     if d == 2:
         return (cx, cy) in V or cx == 0
     if d == 1:
-        return (cx, cy + 1) in H or cy == n - 1
+        return (cx, cy + 1) in H or cy == ny - 1
     if d == 3:
         return (cx, cy) in H or cy == 0
     return True
 
 
 def shortest_plan(geom: dict) -> dict:
+    sp = geom.get("shortest_plan")
+    if sp:
+        moves = [
+            ((int(m[0][0]), int(m[0][1])), int(m[1]), (int(m[2][0]), int(m[2][1])))
+            for m in sp.get("moves", [])
+        ]
+        out = {
+            "moves": moves,
+            "forward_moves": int(sp["forward_moves"]),
+            "turn_steps": int(sp["turn_steps"]),
+            "macro_steps": int(sp["macro_steps"]),
+        }
+        for key in ("actions", "route_cells", "final_heading"):
+            if key in sp:
+                out[key] = sp[key]
+        return out
     V, H = wall_sets(geom)
-    n = geom["cells"]
-    start, goal = (0, 0), geom["goal_cell"]
+    nx, ny = grid_dims(geom)
+    blocked_set = {tuple(int(v) for v in c) for c in geom.get("blocked_cells", [])}
+    start = tuple(int(v) for v in geom.get("start_cell", [0, 0]))
+    goal = tuple(int(v) for v in geom["goal_cell"])
     prev = {start: (None, None)}
     q = deque([start])
     while q:
@@ -131,12 +164,14 @@ def shortest_plan(geom: dict) -> dict:
         if c == goal:
             break
         for d in range(4):
-            if blocked(c, d, V, H, n):
+            if blocked(c, d, V, H, nx, ny, blocked_set):
                 continue
             nxt = [(c[0] + 1, c[1]), (c[0], c[1] + 1), (c[0] - 1, c[1]), (c[0], c[1] - 1)][d]
             if nxt not in prev:
                 prev[nxt] = (c, d)
                 q.append(nxt)
+    if goal not in prev:
+        return {"moves": [], "forward_moves": 0, "turn_steps": 0, "macro_steps": 0}
     cells = []
     c = goal
     while prev[c][0] is not None:
@@ -154,13 +189,21 @@ def shortest_plan(geom: dict) -> dict:
 
 
 def draw_maze(ax, geom: dict, labels: bool = True, title: str | None = None):
-    th = geom["thickness"]
+    th = float(geom.get("thickness", 0.04))
+    p = float(geom.get("cell_pitch", geom.get("pitch", 0.34)))
+    nx, ny = grid_dims(geom)
+    # Blocked pillar cells (e.g. 9 x 9 rooms world).
+    for cell in geom.get("blocked_cells", []):
+        bx, by = float(cell[0]), float(cell[1])
+        x, y = cell_center(bx, by, geom)
+        ax.add_patch(Rectangle((x - p / 2.0, y - p / 2.0), p, p, facecolor="#3b3b3b",
+                               edgecolor="#14212e", linewidth=0.4, alpha=0.85, zorder=3))
     for w in geom["walls"]:
         if w["kind"] == "v":
-            ax.add_patch(Rectangle((w["x"] - th / 2, w["y"] - geom["pitch"] / 2), th, geom["pitch"],
+            ax.add_patch(Rectangle((w["x"] - th / 2, w["y"] - p / 2), th, p,
                                    facecolor="#22364a", edgecolor="#14212e", linewidth=0.5, zorder=3))
         else:
-            ax.add_patch(Rectangle((w["x"] - geom["pitch"] / 2, w["y"] - th / 2), geom["pitch"], th,
+            ax.add_patch(Rectangle((w["x"] - p / 2, w["y"] - th / 2), p, th,
                                    facecolor="#22364a", edgecolor="#14212e", linewidth=0.5, zorder=3))
     # outer arena boundary
     ax.add_patch(Rectangle((geom["x_min"] - th / 2, geom["y_min"] - th / 2),
@@ -173,11 +216,11 @@ def draw_maze(ax, geom: dict, labels: bool = True, title: str | None = None):
     ax.text(sx, sy, "START", ha="center", va="center", fontsize=6.5, color="#0b3d78", weight="bold", zorder=5)
     ax.text(gx, gy, "GOAL", ha="center", va="center", fontsize=6.5, color="#0a5226", weight="bold", zorder=5)
     if labels:
-        for cy in range(geom["cells"]):
-            for cx in range(geom["cells"]):
+        for cy in range(ny):
+            for cx in range(nx):
                 x, y = cell_center(cx, cy, geom)
-                ax.text(x - geom["pitch"] / 2 + 0.012, y - geom["pitch"] / 2 + 0.008, f"{cx},{cy}",
-                        fontsize=5, color="#8a8a8a", alpha=0.8, zorder=4)
+                ax.text(x - p / 2 + 0.012, y - p / 2 + 0.008, f"{cx},{cy}",
+                        fontsize=5 if max(nx, ny) <= 8 else 4, color="#8a8a8a", alpha=0.8, zorder=4)
     ax.set_xlim(geom["x_min"] - 0.06, geom["x_max"] + 0.06)
     ax.set_ylim(geom["y_min"] - 0.06, geom["y_max"] + 0.06)
     ax.set_aspect("equal")
@@ -307,17 +350,21 @@ def plot_training(metrics: dict, out_dir: Path) -> list[str]:
     fig.savefig(p, bbox_inches="tight"); plt.close(fig); paths.append(p.name)
 
     # 6. Visit heatmap
+    nx, ny = grid_dims(metrics["geom"])
     fig, ax = plt.subplots(figsize=(5.6, 4.8))
-    heat = np.zeros((6, 6), dtype=float)
+    heat = np.zeros((nx, ny), dtype=float)
     for _, row in train_tr.iterrows():
-        heat[int(row["next_state_cx"]), int(row["next_state_cy"])] += 1
+        cx, cy = int(row["next_state_cx"]), int(row["next_state_cy"])
+        if 0 <= cx < nx and 0 <= cy < ny:
+            heat[cx, cy] += 1
     im = ax.imshow(heat.T, origin="lower", cmap="YlOrRd", alpha=0.75, extent=[
         geom_extent(metrics["geom"], 0), geom_extent(metrics["geom"], 1),
         geom_extent(metrics["geom"], 2), geom_extent(metrics["geom"], 3)])
-    for cy in range(6):
-        for cx in range(6):
+    heat_font = 8.5 if max(nx, ny) <= 8 else (7.0 if max(nx, ny) <= 10 else 5.8)
+    for cy in range(ny):
+        for cx in range(nx):
             x, y = cell_center(cx, cy, metrics["geom"])
-            ax.text(x, y, str(int(heat[cx, cy])), ha="center", va="center", fontsize=8.5,
+            ax.text(x, y, str(int(heat[cx, cy])), ha="center", va="center", fontsize=heat_font,
                     color="#222222", weight="bold", zorder=6)
     draw_maze(ax, metrics["geom"], labels=False, title="Training cell-visit heatmap (all training transitions)")
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
@@ -366,7 +413,8 @@ def plot_training(metrics: dict, out_dir: Path) -> list[str]:
         sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
         cb = fig.colorbar(sm, ax=axes, fraction=0.03, pad=0.02)
         cb.set_label("max Q value (best action at this cell/heading)")
-        fig.suptitle("Learned greedy policy on the 6x6 maze (arrow = chosen action; F/L/R/B label; value = Q)", y=0.995)
+        fig.suptitle(f"Learned greedy policy on the {grid_dims(metrics['geom'])[0]}x{grid_dims(metrics['geom'])[1]} maze "
+                     "(arrow = chosen action; F/L/R/B label; value = Q)", y=0.995)
         fig.subplots_adjust(wspace=0.08, hspace=0.12, top=0.94)
         p = out_dir / "policy_map.png"
         fig.savefig(p, bbox_inches="tight"); plt.close(fig); paths.append(p.name)
@@ -660,6 +708,8 @@ def summarize_training(run_dir: Path, geom: dict) -> dict:
 
     out = {
         "episodes": int(len(train)),
+        "grid": list(grid_dims(geom)),
+        "accessible_cells": int(geom.get("accessible_cells", 0)),
         "successes_gt": int(train["success_gt"].sum()) if len(train) else 0,
         "successes_odom": int(train["success"].sum()) if len(train) else 0,
         "first_success_episode": int(train.loc[train["success_gt"] == 1, "episode"].iloc[0]) if (len(train) and (train["success_gt"] == 1).any()) else None,
@@ -742,6 +792,8 @@ def summarize_eval(run_dir: Path, geom: dict) -> dict:
     }
     out = {
         "episode": int(ep0["episode"]),
+        "grid": list(grid_dims(geom)),
+        "accessible_cells": int(geom.get("accessible_cells", 0)),
         "success_gt": int(ep0["success_gt"]),
         "success_odom_estimate": int(ep0["success"]),
         "macro_steps": int(ep0["macro_steps"]),
@@ -791,10 +843,20 @@ def fmt(value, nd=2):
     return str(value)
 
 
-def write_summary(out_dir: Path, geom: dict, train_metrics: dict | None, eval_metrics: dict | None, plot_names: list[str]) -> None:
+def write_summary(out_dir: Path, train_geom: dict | None, eval_geom: dict | None,
+                  train_metrics: dict | None, eval_metrics: dict | None,
+                  plot_names: list[str]) -> None:
     lines = []
     lines.append("# e-puck maze Q-learning - run summary\n")
     lines.append("Generated by `tools/analyze_run.py` from the CSV/JSON files recorded inside Webots.\n")
+    ref_geom = train_geom or eval_geom
+    if ref_geom:
+        lines.append(
+            f"World: `{ref_geom.get('world_rel', ref_geom.get('world_name', 'unknown'))}` "
+            f"- {ref_geom['cells_x']} x {ref_geom['cells_y']} grid, "
+            f"{ref_geom['accessible_cells']} accessible cells, shortest route "
+            f"**{ref_geom['shortest_plan']['macro_steps']} macro steps**.\n"
+        )
 
     if train_metrics:
         t = train_metrics["train_summary"]
@@ -810,7 +872,7 @@ def write_summary(out_dir: Path, geom: dict, train_metrics: dict | None, eval_me
         lines.append(f"- Collisions: {t['total_collisions']} (front IR wall aborts: {t['total_wall_hits']}, "
                      f"accelerometer-confirmed impacts during collisions/braking: {t['total_impact_hits']})")
         lines.append(f"- Replay Q-updates: {t['replay_updates_total']}; Q-table states: {t['q_states']}; "
-                     f"cells visited during training: {t['unique_cells_visited']} / 36")
+                     f"cells visited during training: {t['unique_cells_visited']} / {t.get('accessible_cells', train_geom['accessible_cells'])}")
         cc = t.get("context_counts", {})
         lines.append(f"- Sensor-derived Q-state contexts during training (transitions): "
                      f"vision_band {cc.get('vision_band', {})}; light_band {cc.get('light_band', {})}; "
@@ -836,7 +898,8 @@ def write_summary(out_dir: Path, geom: dict, train_metrics: dict | None, eval_me
         lines.append(f"- Goal reached: **{'YES' if e['success_gt'] else 'NO'}** in **{e['macro_steps']} macro steps** "
                      f"({e['forward_actions']} forward + {e['turn_actions']} turn actions; shortest plan = {plan['macro_steps']})")
         lines.append(f"- Simulated duration: {e['sim_duration_s']:.1f} s ({e['ticks']} ticks at 32 ms); wall-clock: {e['wall_clock_s']:.1f} s")
-        lines.append(f"- Collisions: {e['collisions']} (wall IR {e['wall_hits']}, impact {e['impact_hits']}); cells visited: {e['cells_visited']} / 36")
+        lines.append(f"- Collisions: {e['collisions']} (wall IR {e['wall_hits']}, impact {e['impact_hits']}); "
+                     f"cells visited: {e['cells_visited']} / {e.get('accessible_cells', eval_geom['accessible_cells'])}")
         lines.append(f"- Terminal reason: `{e['terminal_reason']}`")
         lines.append(f"- Camera: green goal pad detected in {e['goal_camera_frames']} ticks, first at macro step {e['goal_camera_first_step']}")
         lines.append(f"- Odometry vs hidden ground truth: final error {e['odom_final_xy_err_mm']:.1f} mm / {e['odom_final_theta_err_deg']:.2f} deg; "
@@ -884,6 +947,8 @@ def main():
     parser.add_argument("--train", default="data/runs/train_qlearning")
     parser.add_argument("--eval", default="data/runs/eval_demo")
     parser.add_argument("--out", default="report")
+    parser.add_argument("--world", default=None,
+                        help="optional world file, file name, stem or manifest id overriding run config")
     args = parser.parse_args()
 
     train_dir = Path(args.train)
@@ -898,17 +963,27 @@ def main():
     plots_dir = out_dir / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
 
-    geom = parse_world(WORLD_PATH)
-    metrics = {"geom": geom, "plots": []}
-
+    train_geom = None
+    eval_geom = None
     train_metrics = None
     if (train_dir / "episodes.csv").is_file():
-        train_metrics = {"train_dir": str(train_dir), "train_summary": summarize_training(train_dir, geom)}
-        metrics["train"] = train_metrics["train_summary"]
-        metrics["train_dir"] = str(train_dir)
+        train_geom = geom_for_run(train_dir, args.world)
+        train_metrics = {"train_dir": str(train_dir), "train_summary": summarize_training(train_dir, train_geom)}
     eval_metrics = None
     if eval_dir is not None and (eval_dir / "episodes.csv").is_file():
-        eval_metrics = {"eval_dir": str(eval_dir), "eval_summary": summarize_eval(eval_dir, geom)}
+        eval_geom = geom_for_run(eval_dir, args.world)
+        eval_metrics = {"eval_dir": str(eval_dir), "eval_summary": summarize_eval(eval_dir, eval_geom)}
+
+    geom = train_geom or eval_geom or parse_world(WORLD_PATH)
+    metrics = {"geom": geom, "plots": []}
+    if train_geom is not None:
+        metrics["train_geom"] = train_geom
+    if eval_geom is not None:
+        metrics["eval_geom"] = eval_geom
+    if train_metrics:
+        metrics["train"] = train_metrics["train_summary"]
+        metrics["train_dir"] = str(train_dir)
+    if eval_metrics:
         metrics["eval"] = eval_metrics["eval_summary"]
         metrics["eval_dir"] = str(eval_dir)
 
@@ -916,13 +991,13 @@ def main():
     # Training plots use a tiny helper namespace
     if train_metrics:
         ns = {
-            "geom": geom, "train_dir": train_dir,
+            "geom": train_geom, "train_dir": train_dir,
             "train_episodes_path": train_dir / "episodes.csv",
             "train_transitions_path": train_dir / "transitions.csv",
         }
         plot_names += plot_training(ns, plots_dir)
     if eval_metrics:
-        plot_names += plot_eval(eval_dir, plots_dir, geom, prefix="eval")
+        plot_names += plot_eval(eval_dir, plots_dir, eval_geom, prefix="eval")
     # Post-training evaluation trajectories from the training run itself
     if train_metrics and (train_dir / "transitions.csv").is_file():
         ep_all = pd.read_csv(train_dir / "episodes.csv")
@@ -934,9 +1009,9 @@ def main():
                 axes = [axes]
             for ax, (_, row) in zip(axes, post_eps.iterrows()):
                 sub = tr_all[(tr_all["episode"] == row["episode"]) & (tr_all["episode_phase"] == "post_eval")]
-                plot_trajectory(ax, sub, geom, title=f"Post-eval ep {int(row['episode'])}: "
-                                                     f"{'SOLVED' if int(row['success_gt']) else 'failed'}, "
-                                                     f"{int(row['macro_steps'])} steps")
+                plot_trajectory(ax, sub, train_geom, title=f"Post-eval ep {int(row['episode'])}: "
+                                                             f"{'SOLVED' if int(row['success_gt']) else 'failed'}, "
+                                                             f"{int(row['macro_steps'])} steps")
             fig.suptitle("Greedy post-training evaluation episodes (training run folder)", y=1.01)
             fig.tight_layout()
             p = plots_dir / "training_post_eval_trajectories.png"
@@ -944,7 +1019,7 @@ def main():
             plot_names.append(p.name)
 
     metrics["plots"] = plot_names
-    write_summary(out_dir, geom, train_metrics, eval_metrics, plot_names)
+    write_summary(out_dir, train_geom, eval_geom, train_metrics, eval_metrics, plot_names)
     (out_dir / "metrics.json").write_text(json.dumps(to_builtin(metrics), indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {len(plot_names)} plots to {plots_dir}")
     print(f"Wrote {out_dir / 'summary.md'} and {out_dir / 'metrics.json'}")

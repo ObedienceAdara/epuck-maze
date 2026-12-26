@@ -1,23 +1,15 @@
 {
   "seed": 42,
-  "mode": "eval",
-  "run_tag": "eval_demo",
-  "policy_run_tag": "train_qlearning",
-  "policy_path": "data/policies/epuck_maze_6x6_qlearning_best.npz",
+  "mode": "train",
+  "world": "auto",
+  "run_tag": "auto",
+  "policy_run_tag": null,
+  "policy_path": null,
   "output": {
     "runs_dir": "data/runs"
   },
   "maze": {
-    "cells": 6,
     "cell_pitch": 0.34,
-    "start_xy": [
-      -0.85,
-      -0.85
-    ],
-    "goal_cell": [
-      5,
-      5
-    ],
     "start_heading_deg": 0.0
   },
   "robot": {
@@ -78,13 +70,13 @@
     "gamma": 0.98,
     "epsilon_start": 0.95,
     "epsilon_end": 0.2,
-    "epsilon_decay_episodes": 35,
+    "epsilon_decay_episodes": "auto",
     "reward_step": -0.05,
     "reward_collision": -1.5,
     "reward_goal": 60.0,
     "reward_progress": 0.1,
-    "max_macro_steps_train": 75,
-    "max_macro_steps_eval": 160,
+    "max_macro_steps_train": "auto",
+    "max_macro_steps_eval": "auto",
     "q_init": 0.0,
     "ambient_bands": 3,
     "vision_bands": 3,
@@ -95,13 +87,13 @@
     "context_min_visits": 5
   },
   "training": {
-    "episodes": 55,
+    "episodes": "auto",
     "eval_episodes": 3,
     "checkpoint_every": 1,
     "flush_every": 50
   },
   "eval": {
     "episodes": 1,
-    "max_macro_steps": 160
+    "max_macro_steps": "auto"
   }
 }
