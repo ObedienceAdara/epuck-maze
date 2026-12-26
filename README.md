@@ -1,46 +1,355 @@
-# e-puck Maze (Webots R2027a)
+# e-puck Maze: Tabular Q-Learning in Webots R2027a
 
-Webots project with a 6 x 6 cell perfect maze on a plain floor and an e-puck
-placed at the start.
+A complete reinforcement-learning project for the Webots e-puck. The robot
+starts in the corner of a 6 x 6 perfect maze and learns, from real simulated
+interaction only, to drive to the goal cell using **tabular Q-learning and a
+Q-table - no neural network or function approximator of any kind**.
 
-## Project layout
+The controller is written to use the whole e-puck sensor suite and a realistic
+differential-drive motor model, and every run records dense CSV/JSON datasets
+plus a full analysis report with plots.
 
-```text
-epuck-maze/
-  worlds/
-    epuck_maze.wbt        Maze world (arena, walls, pads, e-puck)
-  controllers/
-    epuck_maze/
-      epuck_maze.py       Starter controller (idle for now)
-  protos/                 Project-local PROTOs (empty for now)
-  plugins/                Project-local plugins (empty for now)
-  libraries/              Project-local controller libraries (empty for now)
-```
+---
 
-## Maze
+## 1. Quick start
 
-- Grid: 6 x 6 cells, 0.34 m cell pitch
-- Corridor clear width: 0.30 m (cell pitch minus 0.04 m wall thickness)
-- Walls: 0.04 m thick, 0.12 m high
-- Arena: 2.04 m x 2.04 m plain floor with 0.04 m thick, 0.12 m high border walls
-- Start: bottom-right cell in the default Webots view (blue pad); world coordinates `(-0.85, -0.85)`, e-puck facing world +X
-- Goal: top-left cell in the default Webots view (green pad); world coordinates `(0.85, 0.85)`
-- Default Viewpoint: top-down at `(0, 0, 3.8)`, which shows world +X to the left and +Y up
-- Layout: perfect maze (no loops), generated with a seeded depth-first search
-
-## Run
-
-From this directory:
+Run from the project folder (or use the absolute world path):
 
 ```powershell
+cd C:\Users\HP\Documents\Webots\epuck-maze
 webots worlds\epuck_maze.wbt
 ```
 
-Or from anywhere:
+With the shipped `controllers\epuck_maze\config.json` the controller starts in
+**eval mode**: it loads the trained Q-table from
+`data\runs\train_qlearning\q_table.npz`, drives the maze greedily, writes
+`data\runs\eval_demo\*`, and finishes. In GUI mode Webots may show the robot
+after the episode; the terminal also prints the summary.
+
+From anywhere:
 
 ```powershell
 webots "C:\Users\HP\Documents\Webots\epuck-maze\worlds\epuck_maze.wbt"
 ```
 
-The e-puck uses the local `epuck_maze` controller, which currently only keeps
-the robot alive. Maze-solving behaviour is the next step.
+### Train from scratch
+
+Training takes ~{{TRAIN_MINUTES}} minutes in headless fast mode. Use a fresh
+run folder so the analysis commands are reproducible:
+
+```powershell
+cd C:\Users\HP\Documents\Webots\epuck-maze
+$env:EPUCK_MAZE_MODE = "train"
+$env:EPUCK_MAZE_RUN_TAG = "train_qlearning"
+webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze.wbt"
+Remove-Item Env:EPUCK_MAZE_MODE, Env:EPUCK_MAZE_RUN_TAG
+```
+
+Training writes `data\runs\train_qlearning\q_table.npz` (and `.csv`), so the
+default eval mode works immediately after retraining.
+
+### Run the greedy demo / evaluation
+
+```powershell
+cd C:\Users\HP\Documents\Webots\epuck-maze
+$env:EPUCK_MAZE_MODE = "eval"
+$env:EPUCK_MAZE_RUN_TAG = "eval_demo"
+$env:EPUCK_MAZE_POLICY_RUN_TAG = "train_qlearning"
+webots --batch --mode=fast --no-rendering --minimize "worlds\epuck_maze.wbt"
+Remove-Item Env:EPUCK_MAZE_MODE, Env:EPUCK_MAZE_RUN_TAG, Env:EPUCK_MAZE_POLICY_RUN_TAG
+```
+
+Omit `--batch --mode=fast --no-rendering --minimize` to watch the same run in
+the Webots GUI in real time.
+
+### Regenerate the report and plots
+
+```powershell
+python tools\analyze_run.py --train data\runs\train_qlearning --eval data\runs\eval_demo --out report
+```
+
+This writes `report\summary.md`, `report\metrics.json` and `report\plots\*.png`
+from the recorded CSV/JSON data.
+
+### Environment overrides
+
+| Variable | Effect |
+| --- | --- |
+| `EPUCK_MAZE_CONFIG` | path to an alternative JSON config |
+| `EPUCK_MAZE_MODE` | `train` or `eval` |
+| `EPUCK_MAZE_RUN_TAG` | output folder under `data/runs` |
+| `EPUCK_MAZE_POLICY_RUN_TAG` | training run whose `q_table.npz` eval loads |
+| `EPUCK_MAZE_RUNS_DIR` | alternate runs directory |
+| `EPUCK_MAZE_TRAIN_EPISODES` | override `training.episodes` |
+| `EPUCK_MAZE_EVAL_EPISODES` | override `training.eval_episodes` / `eval.episodes` |
+| `EPUCK_MAZE_MAX_TRAIN_STEPS` | override `qlearning.max_macro_steps_train` |
+| `EPUCK_MAZE_MAX_EVAL_STEPS` | override `qlearning.max_macro_steps_eval` and `eval.max_macro_steps` |
+
+---
+
+## 2. Maze and world
+
+- **Grid**: 6 x 6 cells, cell pitch **0.34 m**.
+- **Corridor clear width**: 0.30 m (pitch minus 0.04 m wall thickness).
+- **Walls**: 0.04 m thick, 0.12 m high; arena 2.04 m x 2.04 m with border walls.
+- **Start**: cell `(0, 0)`, world `(-0.85, -0.85)`, heading east (blue pad).
+- **Goal**: cell `(5, 5)`, world `(0.85, 0.85)` (green pad).
+- **Layout**: perfect maze (no loops), generated by seeded DFS. The 36 cells
+  are all reachable.
+- **Shortest solution**: 22 forward cell moves + 14 in-place turns =
+  **36 macro actions**:
+  `(0,0)->(1,0)->(2,0)->(3,0)->(3,1)->(3,2)->(2,2)->(2,1)->(1,1)->(1,2)->(0,2)->(0,3)->(0,4)->(0,5)->(1,5)->(1,4)->(2,4)->(2,3)->(3,3)->(3,4)->(3,5)->(4,5)->(5,5)`.
+
+The production world `worlds/epuck_maze.wbt` uses the official Webots E-puck
+PROTO and `supervisor TRUE` on the robot. The Supervisor is used **only** to
+teleport the robot to the start pose between episodes and to record the hidden
+ground-truth pose for evaluation/logging. The controller never reads the
+Supervisor pose for decisions.
+
+---
+
+## 3. Learning problem
+
+### Macro actions
+
+At every decision the Q-agent picks one of four options, each executed by a
+closed-loop primitive in `navigation.py`:
+
+| Action | Meaning | Primitive |
+| --- | --- | --- |
+| `F` (0) | drive forward one 0.34 m cell | encoder distance loop, gyro+PI heading hold, IR/accelerometer safeguards, wall probe + back-off |
+| `L` (1) | rotate +90 deg | gyro/odometry closed-loop in-place turn |
+| `R` (2) | rotate -90 deg | gyro/odometry closed-loop in-place turn |
+| `B` (3) | rotate 180 deg | gyro/odometry closed-loop in-place turn |
+
+### State (discrete, sensor-derived)
+
+```
+s = (cell_x, cell_y, heading, vision_band, light_band, side_context)
+```
+
+- `cell_x, cell_y, heading` come from wheel-encoder + gyro **odometry**, never
+  from the Supervisor. The start pose is known, odometry is initialised there,
+  lateral position is integrated from encoder displacement, yaw from the
+  calibrated gyro.
+- `vision_band`: `2` = green goal pad detected by the camera, `0` = view
+  darker than the calibrated brightness threshold, `1` = normal view.
+- `light_band`: mean of the 8 light sensors relative to the start-pose light
+  reference, split by calibrated thresholds into low / mid / high.
+- `side_context`: 2 bits, `bit0` = left side IR pair above threshold,
+  `bit1` = right side IR pair above threshold.
+
+### Reward
+
+For every macro action:
+
+```
+r = -0.05                                        (step cost)
+  + 0.10 * (Manhattan(s) - Manhattan(s'))       (distance shaping to (5,5))
+  - 1.50 if the forward action aborted           (wall / impact collision)
+  + 60.0 if the new odometry cell is (5,5)       (goal)
+```
+
+Shaping is based on the Manhattan distance to the goal cell, so the agent is
+guided toward the goal area but still has to learn the non-monotonic detours
+of the perfect maze (e.g. the wall at `(1,5)` facing east requires turning
+north and temporarily increasing Manhattan distance).
+
+### Update rule and learning schedule
+
+Standard tabular one-step Q-learning:
+
+```
+Q(s,a) <- Q(s,a) + alpha * [r + gamma * max_a' Q(s',a') * (1 - terminal) - Q(s,a)]
+```
+
+- `alpha`: linear 0.35 -> 0.12 over the training episodes.
+- `gamma`: 0.98.
+- `epsilon`: linear 0.95 -> 0.20 over the first 35 episodes (epsilon-greedy).
+- `Q` initialised to 0 for every new state-action pair (optimistic initialisation
+  is **not** used).
+- `terminal` is true only when the robot reaches the goal; timeouts still
+  bootstrap from `s'`.
+- **Experience replay**: every real transition is stored in a 4000-entry
+  buffer; at each macro step 24 random minibatches of 4 transitions are
+  replayed, and at the end of each episode the episode's transitions are
+  swept backward twice. Every replay/sweep step is the same tabular Q-learning
+  update. The agent is a plain `dict[tuple -> np.ndarray(4)]` saved as
+  `q_table.npz` / `q_table.csv`.
+- **Unseen sensor context at greedy time**: if `(cell, heading)` is known but
+  the exact sensor context was never seen for that pose, greedy action selection
+  averages the Q-rows of the known contexts for that pose. (The policy-map plot
+  uses a visit-weighted average of the same Q-rows for display only.)
+- Episode ends on reaching cell `(5,5)` by odometry or at the macro-step limit
+  (75 during training, 160 in post-training/eval). Reaching the goal ends the
+  episode with the +60 reward and zero bootstrap.
+
+Training: **55 episodes** from the start pose, followed by **3 greedy
+post-training episodes** with `epsilon = 0`, `alpha = 0`, no learning, and a
+160-step limit. A Q-table snapshot is saved after every training episode
+(`q_snapshots/q_ep_NNN.npz`).
+
+---
+
+## 4. Robot realism layer
+
+The official e-puck PROTO supplies the physics, sensors and step motors; the
+controller adds a hardware-interface layer (`robot_io.py`) so commands and
+measurements look like a real differential-drive robot:
+
+- **Geometry**: wheel radius 0.0201 m, track width 0.052 m.
+- **Control period**: 32 ms (31.25 Hz), matching the world `basicTimeStep 32`.
+- **Motors**: velocity control; saturation at 6.28 rad/s per wheel; slew-rate
+  limit 40 rad/s^2 per wheel applied to every command; wheel speed commands
+  quantised to 1000 steps/rev (2*pi/1000 ~ 0.0063 rad/s); calibration mismatch
+  left wheel x1.015, right wheel x0.985. The mismatch and floor friction cause
+  a real heading drift that the yaw PI controller removes.
+- **Forward primitive**: cruise 0.110 m/s, creep 0.025 m/s near obstacles,
+  constant-deceleration profile (0.5 m/s^2) into the 0.34 m target, position
+  tolerance 0.4 mm, yaw PI (`kp=3.0, ki=7.0, kd=0.20`) on gyro/odometry, side
+  IR steering with dead-band. If front IR exceeds the stop threshold or the
+  accelerometer detects an impact, the robot brakes, backs off to the cell
+  centre (0.065 m/s) and reports a collision.
+- **Turn primitives**: in-place, gyro/odometry feedback, commanded rate capped
+  at 1.9 rad/s, settle check (`|gyro| <= 0.10 rad/s`), 4 extra stop ticks;
+  a second trim pass runs if the residual exceeds 2 x tolerance (0.004 rad).
+- **Sensors** (all sampled every 32 ms except the camera):
+  - `ps0..ps7` IR proximity - front pair `ps0/ps7` EMA filtered for wall
+    detection, rear pair `ps3/ps4` guards the back-off, side pairs
+    `ps1/ps2` and `ps5/ps6` feed `side_context` and gentle corridor centring.
+  - `ls0..ls7` light sensors - start-pose light reference from calibration,
+    `light_band` state feature, all 8 raw values logged.
+  - `accelerometer` - 3-axis norm, low-pass + high-pass (impact) detector.
+  - `gyro` - 3-axis raw counts inverted through the device lookup table to
+    rad/s, 25-sample stationary bias calibration, used for yaw rate, odometry
+    and turn control.
+  - `camera` - 52 x 39 e-puck camera, sampled every 8 ticks = 256 ms (~3.9 fps);
+    RGB means, brightness, green-pixel count/fraction and goal-visible flag.
+  - `left/right wheel sensor` - wheel angles for distance, filtered wheel
+    speeds and encoder displacement.
+- **Odometry**: incremental pose from encoder displacement and trapezoidal
+  gyro yaw with mid-angle integration; reset at the start pose each episode
+  after teleport and settling. Odometry error is logged every tick against the
+  hidden ground truth, but only odometry/sensors are used by the controller.
+
+### Sensor-threshold calibration (this arena)
+
+| Feature | Parameter | Value |
+| --- | --- | --- |
+| Front IR slow / creep threshold | `ps_wall_slow_raw` | 95 raw |
+| Front IR stop / abort threshold | `ps_wall_stop_raw` | 160 raw |
+| Side-context IR threshold | `ps_side_context_raw` | 74 raw (~baseline + 7) |
+| Camera dark threshold | `vision_dark_brightness` | 50 mean grey |
+| Goal-pad detection | `cam_green_min_px`, `cam_green_min_frac` | 25 px, 0.012 |
+| Light band ratios | `light_band_thresholds` | [0.80, 0.93] of start-pose mean |
+| Accelerometer impact | `accel_impact_threshold` | 3.0 m/s^2 |
+
+The light thresholds split the observed bimodal distribution at cell centres
+(about 2120 raw in the dim state, about 2810 raw in the bright state; the
+start-pose reference is about 2816; dim readings occurred at headings 1/2 and
+bright readings at headings 0/3 in the recorded runs). The camera threshold at
+50 separates dark views (~35 grey) from mid/bright views (~65-115 grey); using
+a 65 threshold put a cluster of poses near brightness 65 on the boundary and
+made the same pose flip between `vision_band` 0 and 1 across visits.
+
+---
+
+## 5. Controller architecture and files
+
+```text
+epuck-maze/
+  worlds/
+    epuck_maze.wbt          maze world, walls, pads, e-puck (Supervisor enabled)
+  controllers/
+    epuck_maze/
+      epuck_maze.py         runner: episodes, rewards, training/eval loops, finish
+      q_agent.py            tabular Q agent, replay buffer, state derivation
+      navigation.py         closed-loop F/L/R/B macro-action primitives
+      robot_io.py           devices, filters, motor realism, odometry, teleport
+      telemetry.py          streaming CSV/JSON writers, snapshots, done marker
+      maze_config.py        default config, JSON + environment loading
+      config.json           active configuration (eval mode by default)
+  tools/
+    analyze_run.py          report + plots from recorded runs
+    build_epuck_maze_world.py  world generator / maze validation helper
+  data/
+    runs/
+      train_qlearning/      full training run (55 episodes + 3 post-eval)
+      eval_demo/            greedy demo run (1 episode)
+  report/
+    summary.md, metrics.json, plots/*.png
+```
+
+Each module has one job: `robot_io.py` owns all Webots devices and writes
+nothing to the Q-table; `navigation.py` executes one macro action and emits a
+telemetry callback per control tick; `q_agent.py` owns the Q-table, schedule
+and update rules; `epuck_maze.py` connects them and computes rewards; the
+analysis tool is pure post-processing and does not drive the robot.
+
+---
+
+## 6. Datasets written by every run
+
+Inside `data/runs/<run_tag>/`:
+
+| File | Granularity | Contents |
+| --- | --- | --- |
+| `telemetry.csv` | one row per 32 ms tick (82 columns) | episode/phase/macro step/action, simulator time, desired vs commanded wheel speeds, encoder speeds/counts/raw speeds, measured linear speed and yaw rate, all 8 IR `ps0..ps7`, all 8 light `ls0..ls7`, light mean, accelerometer + impact detector, raw and converted gyro, front prox raw/filtered, camera update flag, green goal flag, green px/frac, camera brightness + RGB means, odometry pose/cell/heading, hidden ground-truth pose/cell/heading, odometry errors |
+| `transitions.csv` | one row per macro action (75 columns) | state and next state (discrete tuple + vision/light/side context), start/end odometry and hidden ground truth, action, epsilon/alpha, greedy flag, primitive status, collision/wall/impact flags, distance, ticks, duration, peak speeds, final yaw error, Manhattan before/after, reward components and total, goal flags, pre-action Q values and TD target/error/after value, replay updates, terminal sweeps |
+| `episodes.csv` | one row per episode | phase, epsilon, alpha, success, ground-truth success, terminal reason, macro steps, ticks, collisions/wall/impact counts, diagnostics, reward, sim/wall durations, replay/terminal update counts, mean/final abs TD, start Q values, final odom and GT pose, odometry errors, cells visited, goal-camera frames and first step, total distance, Q-state count, replay size |
+| `q_table.npz` | final Q-table | `states[N,6]`, `q_values[N,4]`, `state_visits`, `state_updates`, `gamma`, `alpha_start`, `alpha_end` |
+| `q_table.csv` | final Q-table, human readable | state tuple, visits, updates, Q(F/L/R/B), best action, best Q, margin |
+| `q_snapshots/q_ep_NNN.npz` | after each training episode | same arrays as `q_table.npz` |
+| `config_used.json` | once | full effective configuration including environment overrides |
+| `calibration.json` | once | gyro bias samples/std, start-pose light reference, side/front thresholds, start camera/light/IR/accel readings |
+| `device_inventory.json` | once | all Webots devices, sampling/camera periods, camera size, motor limits, gyro lookup table, Supervisor flag |
+| `run_meta.json` | running + final | run identity, policy source, final summary and real-time factor |
+| `done.json` | on completion | final summary used by launchers (`finished`, episodes, successes by phase, Q states, total updates, wall/sim time, RTF) |
+| `controller.log` | per episode | timestamped progress lines (success, steps, collisions, reward, sim/wall seconds, states) |
+
+`data/runs/eval_demo/` uses the same structure for the single greedy demo
+episode, plus the analysis report adds plots under `report/plots/`.
+
+---
+
+## 7. Results
+
+{{RESULTS}}
+
+---
+
+## 8. Analysis report
+
+`tools/analyze_run.py` produces:
+
+- **Training**: learning curve, episode length/epsilon/collisions, success
+  curve, TD error and start-state Q-values, sensor-context counts, cell-visit
+  heatmap, greedy policy maps for the four headings, sample training
+  trajectories (odometry vs hidden ground truth), post-eval trajectories.
+- **Eval demo**: trajectory map, all 8 IR proximity sensors, motor tracking
+  (commanded vs measured wheel speeds, body speed, yaw rate, odometry heading),
+  odometry vs ground truth, camera/light/accelerometer panel, and the macro
+  action timeline.
+- **Machine-readable**: `report/metrics.json` with summaries, and
+  `report/summary.md`.
+
+---
+
+## 9. Limitations and notes
+
+- The task is deterministic and the maze is fixed; the agent learns a Q-table
+  for this maze and the discrete pose/context grid. It is not a general
+  vision-based maze solver and does not transfer to other mazes without
+  retraining (the Q-table has no generalisation beyond the pose fallback).
+- Goal detection for learning/termination uses the odometry cell estimate.
+  Ground-truth success is always logged separately and is the metric reported
+  in the report; the two matched in the runs recorded here.
+- Some poses are never visited during training; their Q-rows do not exist.
+  Greedy evaluation relies on the learned rows along the route and the pose
+  fallback for unseen sensor contexts.
+- Camera/light/IR raw values and thresholds are calibrated for this arena and
+  lighting; changing the world lighting or e-puck camera exposure requires
+  recalibrating `config.json` sensor thresholds.
+- The e-puck camera is deliberately sampled at ~3.9 fps and the motor layer
+  adds slew/saturation/quantisation, so datasets are noisier and slower than
+  an ideal kinematic simulation.
