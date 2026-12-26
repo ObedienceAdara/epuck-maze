@@ -66,6 +66,7 @@ TRANSITION_COLUMNS = [
     "gt_end_x", "gt_end_y", "gt_end_theta", "gt_end_cell_x", "gt_end_cell_y", "gt_end_heading",
     "primitive_status", "collision", "wall_hit", "impact_hit", "distance_m", "ticks",
     "start_time_s", "end_time_s", "duration_s", "peak_speed_mps", "peak_turn_rate_rad_s",
+    "side_max_l", "side_max_r", "side_steer_ticks",
     "final_yaw_error_rad", "final_gt_yaw_error_rad",
     "manhattan_before", "manhattan_after",
     "reward_step", "reward_collision", "reward_progress", "reward_goal", "reward_total",

@@ -80,7 +80,11 @@ class MacroController:
         timeout = float(d["forward_timeout_s"])
         backoff_timeout = float(d["backoff_timeout_s"])
         side_gain = float(d.get("side_steer_gain", 0.003))
-        side_deadband = float(d.get("side_steer_deadband_raw", 85.0))
+        side_deadband = float(d.get("side_steer_deadband_raw", 72.0))
+        side_alpha = float(d.get("side_ema_alpha", 0.3))
+        side_l_filt = None
+        side_r_filt = None
+        side_steer_ticks = 0
 
         first = hw.last_tick
         start_l = float(first["enc_left_rad"])
@@ -160,12 +164,21 @@ class MacroController:
                     # PI yaw control removes the steady-state heading error caused by
                     # the realistic left/right wheel gain mismatch (and floor friction).
                     yaw_integral = _clip(yaw_integral + yaw_err * hw.dt_s, integral_limit)
-                    # Side IR (ps1/ps2 right, ps5/ps6 left): if lateral drift brings
-                    # a corridor wall within IR range, steer gently away from it.
-                    left_side = max(float(tick["ps_raw"][5]), float(tick["ps_raw"][6]))
-                    right_side = max(float(tick["ps_raw"][1]), float(tick["ps_raw"][2]))
-                    side_excess_l = max(0.0, left_side - side_deadband)
-                    side_excess_r = max(0.0, right_side - side_deadband)
+                    # Side IR (ps1/ps2 right, ps5/ps6 left), EMA filtered: if
+                    # lateral drift brings a corridor wall within IR range, the
+                    # filtered side reading rises above the baseline dead-band
+                    # and the yaw-rate command steers gently away from it.
+                    left_raw = max(float(tick["ps_raw"][5]), float(tick["ps_raw"][6]))
+                    right_raw = max(float(tick["ps_raw"][1]), float(tick["ps_raw"][2]))
+                    if side_l_filt is None:
+                        side_l_filt, side_r_filt = left_raw, right_raw
+                    else:
+                        side_l_filt += side_alpha * (left_raw - side_l_filt)
+                        side_r_filt += side_alpha * (right_raw - side_r_filt)
+                    side_excess_l = max(0.0, side_l_filt - side_deadband)
+                    side_excess_r = max(0.0, side_r_filt - side_deadband)
+                    if side_excess_l > 0.0 or side_excess_r > 0.0:
+                        side_steer_ticks += 1
                     omega_cmd = _clip(
                         kp * yaw_err + ki * yaw_integral - kd * float(tick["gyro_z"])
                         - side_gain * (side_excess_l - side_excess_r),
@@ -179,6 +192,11 @@ class MacroController:
                                           mode="forward", yaw_error=yaw_err)
 
             elif phase == "brake":
+                # Physical contact: wall detection (front IR) usually starts the
+                # brake a tick or two earlier; the accelerometer spike during
+                # braking confirms the actual bump and is recorded as impact.
+                if impact_event:
+                    impact_hit = True
                 cmd = hw.apply_motors(0.0, 0.0, desired_v=0.0, desired_omega=0.0,
                                       mode="brake", yaw_error=yaw_err)
                 if abs(v_body) < 0.008 or tick["sim_time_s"] - phase_start > 0.8:
@@ -249,6 +267,7 @@ class MacroController:
             "max_abs_yaw_error_rad": float(max_abs_yaw_err),
             "final_yaw_error_rad": float(yaw0 - last["odom_theta"]),
             "final_speed_mps": float(0.5 * (last["enc_left_speed"] + last["enc_right_speed"]) * r),
+            "side_steer_ticks": int(side_steer_ticks),
         }
 
     # ------------------------------------------------------------------
@@ -338,4 +357,5 @@ class MacroController:
             "final_gt_yaw_error_rad": float(wrap_angle(final_gt_target - last["gt_theta"])),
             "peak_turn_rate_rad_s": float(peak_rate),
             "final_speed_mps": float(0.5 * (last["enc_left_speed"] + last["enc_right_speed"]) * r),
+            "side_steer_ticks": 0,
         }

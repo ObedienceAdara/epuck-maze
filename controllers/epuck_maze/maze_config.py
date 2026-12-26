@@ -12,6 +12,7 @@ DEFAULT_CONFIG = {
     "mode": "eval",
     "run_tag": "eval_demo",
     "policy_run_tag": "train_qlearning",
+    "policy_path": "data/policies/epuck_maze_6x6_qlearning_best.npz",
     "output": {"runs_dir": "data/runs"},
     "maze": {
         "cells": 6,
@@ -36,13 +37,13 @@ DEFAULT_CONFIG = {
     "sensors": {
         "ps_wall_slow_raw": 95.0,
         "ps_wall_stop_raw": 160.0,
-        "ps_side_context_raw": 74.0,
+        "ps_side_context_raw": 82.0,
         "front_ema_alpha": 0.65,
         "light_band_thresholds": [0.80, 0.93],
-        "vision_dark_brightness": 50.0,
+        "vision_dark_brightness": 45.0,
         "cam_green_min_px": 25,
         "cam_green_min_frac": 0.012,
-        "accel_impact_threshold": 3.0,
+        "accel_impact_threshold": 0.20,
     },
     "drive": {
         "cruise_speed": 0.110,
@@ -60,13 +61,14 @@ DEFAULT_CONFIG = {
         "turn_kp": 5.5,
         "turn_tolerance_rad": 0.004,
         "turn_settle_rate": 0.10,
-        "settle_steps": 4,
+        "settle_steps": 8,
         "forward_timeout_s": 14.0,
         "turn_timeout_s": 7.0,
         "backoff_timeout_s": 10.0,
         "stop_speed_epsilon": 0.012,
-        "side_steer_gain": 0.003,
-        "side_steer_deadband_raw": 85.0,
+        "side_steer_gain": 0.004,
+        "side_steer_deadband_raw": 72.0,
+        "side_ema_alpha": 0.3,
     },
     "qlearning": {
         "alpha_start": 0.35,
@@ -88,6 +90,7 @@ DEFAULT_CONFIG = {
         "replay_batch_size": 4,
         "replay_updates_per_step": 24,
         "terminal_replay_passes": 2,
+        "context_min_visits": 5,
     },
     "training": {
         "episodes": 55,
@@ -118,7 +121,8 @@ def load_config(controller_dir: Path) -> dict:
       EPUCK_MAZE_CONFIG           path to an alternative JSON config
       EPUCK_MAZE_MODE             train | eval
       EPUCK_MAZE_RUN_TAG          output folder name under runs_dir
-      EPUCK_MAZE_POLICY_RUN_TAG   run folder to load q_table.npz from (eval mode)
+      EPUCK_MAZE_POLICY_RUN_TAG   run folder to load q_table.npz from (eval mode fallback)
+      EPUCK_MAZE_POLICY_PATH      saved Q-table .npz to load (eval mode; overrides policy_path)
       EPUCK_MAZE_RUNS_DIR         override output.runs_dir
       EPUCK_MAZE_TRAIN_EPISODES   override training.episodes
       EPUCK_MAZE_EVAL_EPISODES    override training.eval_episodes and eval.episodes
@@ -142,6 +146,8 @@ def load_config(controller_dir: Path) -> dict:
         cfg["run_tag"] = env["EPUCK_MAZE_RUN_TAG"].strip()
     if env.get("EPUCK_MAZE_POLICY_RUN_TAG"):
         cfg["policy_run_tag"] = env["EPUCK_MAZE_POLICY_RUN_TAG"].strip()
+    if env.get("EPUCK_MAZE_POLICY_PATH"):
+        cfg["policy_path"] = env["EPUCK_MAZE_POLICY_PATH"].strip()
     if env.get("EPUCK_MAZE_RUNS_DIR"):
         cfg["output"]["runs_dir"] = env["EPUCK_MAZE_RUNS_DIR"].strip()
     if env.get("EPUCK_MAZE_TRAIN_EPISODES"):
@@ -164,10 +170,17 @@ def load_config(controller_dir: Path) -> dict:
     runs_dir = Path(cfg["output"]["runs_dir"])
     if not runs_dir.is_absolute():
         runs_dir = (project_root / runs_dir).resolve()
+    policy_path = cfg.get("policy_path")
+    if policy_path:
+        policy_path = Path(str(policy_path))
+        if not policy_path.is_absolute():
+            policy_path = (project_root / policy_path).resolve()
+        policy_path = str(policy_path)
     cfg["_meta"] = {
         "controller_dir": str(controller_dir),
         "project_root": str(project_root),
         "runs_dir": str(runs_dir),
+        "policy_path": policy_path,
         "config_path": str(path),
     }
     return cfg

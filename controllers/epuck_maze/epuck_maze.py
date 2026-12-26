@@ -65,6 +65,8 @@ class MazeRunner:
         cal["ps_wall_stop_raw"] = cfg["sensors"]["ps_wall_stop_raw"]
         cal["ps_side_context_raw"] = cfg["sensors"]["ps_side_context_raw"]
         cal["vision_dark_brightness"] = cfg["sensors"]["vision_dark_brightness"]
+        cal["accel_impact_threshold"] = cfg["sensors"]["accel_impact_threshold"]
+        cal["context_min_visits"] = cfg["qlearning"]["context_min_visits"]
         cal["start_camera_features"] = dict(self.hw.cam_features)
         cal["start_light_vector"] = [float(v) for v in self.hw.last_tick["ls_raw"]]
         cal["start_ps_vector"] = [float(v) for v in self.hw.last_tick["ps_raw"]]
@@ -77,13 +79,22 @@ class MazeRunner:
         self.mode = cfg["mode"]
         self.policy_source = None
         if self.mode == "eval":
-            policy_path = (
+            # Prefer the saved standalone policy checkpoint; fall back to the
+            # legacy per-run q_table.npz when no saved policy is present.
+            run_policy = (
                 Path(cfg["_meta"]["runs_dir"]) / str(cfg["policy_run_tag"]) / "q_table.npz"
             )
+            policy_path = run_policy
+            saved_policy = cfg["_meta"].get("policy_path")
+            if saved_policy:
+                candidate = Path(saved_policy)
+                if candidate.is_file():
+                    policy_path = candidate
             if not policy_path.is_file():
                 raise FileNotFoundError(
-                    f"Eval mode needs a trained Q-table at {policy_path}. "
-                    "Run training first or adjust policy_run_tag in config.json."
+                    f"Eval mode needs a trained Q-table at {saved_policy or policy_path} "
+                    f"(or fallback {run_policy}). Run training first or adjust "
+                    "policy_path / policy_run_tag in config.json."
                 )
             info = self.agent.load(str(policy_path))
             self.policy_source = str(policy_path)
@@ -169,7 +180,12 @@ class MazeRunner:
         episode_start_cells: list[tuple] = []
 
         for macro_step in range(max_macro_steps):
-            action, greedy = agent.select_action(state, epsilon)
+            if learn:
+                action, greedy = agent.select_action(state, epsilon)
+            else:
+                # Evaluation: greedy action from the frozen Q-table; visit
+                # counters used by the robust-greedy fallback are not modified.
+                action, greedy = agent.greedy_action(state), True
             q_vals = agent.q_values(state)
             start_tick = hw.last_tick
             start_odom = (start_tick["odom_x"], start_tick["odom_y"], start_tick["odom_theta"])
@@ -183,9 +199,15 @@ class MazeRunner:
                 "episode_time_s": 0.0,
             }
             step_holder = {"step": macro_step}
+            # Peak left/right side-IR proximity during this macro step; feeds
+            # the near-wall side_context bits and is logged in transitions.csv.
+            side_max = {"l": 0.0, "r": 0.0}
 
             def on_tick(tick: dict, cmd: dict, context: dict) -> None:
                 counts["ticks"] += 1
+                ps_raw = tick["ps_raw"]
+                side_max["l"] = max(side_max["l"], float(ps_raw[5]), float(ps_raw[6]))
+                side_max["r"] = max(side_max["r"], float(ps_raw[1]), float(ps_raw[2]))
                 local = dict(context)
                 local["episode_time_s"] = tick["sim_time_s"] - ep_sim_start
                 self.tele.log_tick(local, tick, cmd, cfg["robot"])
@@ -197,7 +219,10 @@ class MazeRunner:
             result = self.nav.execute(action, on_tick, ctx)
             macro_done = macro_step + 1
             end_tick = hw.last_tick
-            next_state = build_state(end_tick, cfg, self.light_ref)
+            next_state = build_state(
+                end_tick, cfg, self.light_ref,
+                side_max=(side_max["l"], side_max["r"]),
+            )
 
             dist_before = abs(state[0] - goal_cell[0]) + abs(state[1] - goal_cell[1])
             dist_after = abs(next_state[0] - goal_cell[0]) + abs(next_state[1] - goal_cell[1])
@@ -282,6 +307,9 @@ class MazeRunner:
                 "duration_s": float(result["end_time"] - result["start_time"]),
                 "peak_speed_mps": result["peak_speed_mps"],
                 "peak_turn_rate_rad_s": result.get("peak_turn_rate_rad_s", 0.0),
+                "side_max_l": side_max["l"],
+                "side_max_r": side_max["r"],
+                "side_steer_ticks": int(result.get("side_steer_ticks", 0)),
                 "final_yaw_error_rad": result["final_yaw_error_rad"],
                 "final_gt_yaw_error_rad": result.get("final_gt_yaw_error_rad",
                                                        wrap_angle((start_gt_cell[2] * math.pi / 2.0) - end_tick["gt_theta"])),
@@ -443,6 +471,7 @@ class MazeRunner:
             "total_q_updates": int(self.agent.total_updates),
             "replay_buffer_size": len(self.agent.replay),
             "fallback_lookups": int(self.agent.fallback_lookups),
+            "bootstrap_backoffs": int(self.agent.bootstrap_backoffs),
             "policy_source": self.policy_source,
         }
         self.tele.log_meta(summary)

@@ -49,6 +49,12 @@ class QLearningAgent:
         self.replay_batch_size = int(self.qcfg.get("replay_batch_size", 4))
         self.replay_updates_per_step = int(self.qcfg.get("replay_updates_per_step", 6))
         self.terminal_replay_passes = int(self.qcfg.get("terminal_replay_passes", 2))
+        # Minimum number of real visits before a context-conditioned Q-row is
+        # trusted on its own. Under-visited rows (e.g. a pose seen once with an
+        # unusual near-wall side_context bit) borrow strength from the
+        # well-visited contexts of the same (cell_x, cell_y, heading) pose for
+        # both greedy action selection and TD bootstrapping.
+        self.context_min_visits = int(self.qcfg.get("context_min_visits", 5))
 
         self.q: dict[tuple, np.ndarray] = {}
         self.state_visits: dict[tuple, int] = {}
@@ -57,6 +63,7 @@ class QLearningAgent:
         self.episode_buffer: list[tuple] = []
         self.total_updates = 0
         self.fallback_lookups = 0
+        self.bootstrap_backoffs = 0
 
     # ------------------------------------------------------------------
     # Schedules
@@ -90,20 +97,52 @@ class QLearningAgent:
     def q_values(self, state: tuple) -> list[float]:
         return [float(v) for v in self.peek(state)]
 
+    def _effective_q(self, state: tuple) -> tuple[np.ndarray, bool]:
+        """Q-row used for decisions and bootstrapping, with pose-level backoff.
+
+        A context-conditioned state that has been visited at least
+        ``context_min_visits`` times is trusted as-is (plain tabular row).
+        Otherwise its row is shrunk toward the visit-weighted mean of the
+        well-visited rows at the same (cell_x, cell_y, heading) pose:
+            q_eff = w * q_own + (1 - w) * q_pose,  w = n / (n + k)
+        with k = context_min_visits. If the pose has no well-visited row yet,
+        every row of the pose is used as the prior. Returns (q_eff, backed_off).
+        """
+        k = self.context_min_visits
+        n = int(self.state_visits.get(state, 0))
+        own = self.q.get(state)
+        if own is not None and n >= k:
+            return own, False
+        reliable_rows: list[np.ndarray] = []
+        reliable_weights: list[float] = []
+        other_rows: list[np.ndarray] = []
+        other_weights: list[float] = []
+        pose = state[:3]
+        for key, qrow in self.q.items():
+            if key == state or key[0] != pose[0] or key[1] != pose[1] or key[2] != pose[2]:
+                continue
+            visits = max(1, int(self.state_visits.get(key, 0)))
+            other_rows.append(qrow)
+            other_weights.append(float(visits))
+            if visits >= k:
+                reliable_rows.append(qrow)
+                reliable_weights.append(float(visits))
+        rows, weights = ((reliable_rows, reliable_weights) if reliable_rows
+                         else (other_rows, other_weights))
+        if not rows:
+            return (own if own is not None else self.peek(state)), False
+        prior = np.average(np.asarray(rows), axis=0, weights=np.asarray(weights, dtype=float))
+        if own is None:
+            return prior, True
+        w = n / float(n + k)
+        return w * own + (1.0 - w) * prior, True
+
     def greedy_action(self, state: tuple, use_fallback: bool = True) -> int:
-        if state not in self.q and use_fallback and self.q:
-            # The combination (cell, heading) may be known with another sensor
-            # context (e.g. a dark camera view instead of a bright one). Project
-            # the unseen state onto the mean Q-row of matching known poses.
-            rows = [
-                q for key, q in self.q.items()
-                if key[0] == state[0] and key[1] == state[1] and key[2] == state[2]
-            ]
-            if rows:
+        """Greedy action from the effective Q-row (see ``_effective_q``)."""
+        if use_fallback:
+            q, backed_off = self._effective_q(state)
+            if backed_off:
                 self.fallback_lookups += 1
-                q = np.mean(np.asarray(rows), axis=0)
-            else:
-                q = np.full(len(ACTIONS), self.q_init, dtype=np.float64)
         else:
             q = self.peek(state)
         best = float(q.max())
@@ -129,7 +168,10 @@ class QLearningAgent:
         if terminal:
             next_max = 0.0
         else:
-            next_max = float(self.peek(s2).max())
+            s2_eff, backed_off = self._effective_q(s2)
+            if backed_off:
+                self.bootstrap_backoffs += 1
+            next_max = float(s2_eff.max())
         target = r + self.gamma * next_max
         td = target - before
         q[a] = before + alpha * td
@@ -315,36 +357,53 @@ def light_band(ls_mean: float, light_reference: float, thresholds) -> int:
 
 
 def vision_band(cam_features: dict, cfg: dict) -> int:
+    """Camera context band: 2 = green goal pad visible, 0 = dark, 1 = normal.
+
+    The camera frame is refreshed at every decision boundary (settle_steps is
+    a multiple of camera_period_steps), so the per-pose brightness is stable
+    and a plain threshold in the gap between the dark (~25-39) and normal
+    (~51-120) brightness clusters classifies each pose deterministically.
+    """
     if int(cam_features.get("cam_goal_visible", 0)):
         return 2
-    if float(cam_features.get("cam_brightness", 0.0)) < float(cfg["sensors"]["vision_dark_brightness"]):
-        return 0
-    return 1
+    thr = float(cfg["sensors"]["vision_dark_brightness"])
+    b = float(cam_features.get("cam_brightness", 0.0))
+    return 0 if b < thr else 1
 
 
-def side_context(ps_raw, cfg: dict) -> tuple[int, int]:
-    """Left/right side proximity flags from ps5/ps6 (left) and ps1/ps2 (right).
+def side_context(left_max: float, right_max: float, cfg: dict) -> tuple[int, int]:
+    """Left/right near-wall event flags from ps5/ps6 (left) and ps1/ps2 (right).
 
-    The raw threshold (ps_side_context_raw) is set a few standard deviations
-    above the calibrated side-IR baseline (~67 raw) so that the two side
-    context bits react to genuinely close lateral walls / corners; the front
-    slow/stop thresholds remain separate and much higher.
+    In the 0.30 m maze corridor the side IR pair sits out of range while the
+    robot is centred (baseline ~69 raw, noise ~3 raw), so a reading above
+    ``ps_side_context_raw`` (82 raw) means the robot came genuinely close to a
+    lateral wall during the macro step (e.g. drift, corner cutting, back-off
+    after a bump). The runner passes the maximum side reading observed during
+    the step; a decision boundary without motion history falls back to the
+    instantaneous side readings.
     """
     s = cfg["sensors"]
-    thr = float(s.get("ps_side_context_raw", 0.5 * float(s["ps_wall_slow_raw"])))
-    left = int(max(float(ps_raw[5]), float(ps_raw[6])) > thr)
-    right = int(max(float(ps_raw[1]), float(ps_raw[2])) > thr)
+    thr = float(s["ps_side_context_raw"])
+    left = int(float(left_max) > thr)
+    right = int(float(right_max) > thr)
     return left, right
 
 
-def build_state(tick: dict, cfg: dict, light_reference: float) -> tuple:
+def build_state(tick: dict, cfg: dict, light_reference: float,
+                side_max: tuple[float, float] | None = None) -> tuple:
     """Discrete Q-state (cx, cy, heading, vision_band, light_band, side_ctx)."""
     cx, cy = odom_cell(float(tick["odom_x"]), float(tick["odom_y"]), cfg)
     heading = wrap_heading(float(tick["odom_theta"]))
     vb = vision_band(tick, cfg)
     ls_mean = float(np.mean(tick["ls_raw"]))
     lb = light_band(ls_mean, light_reference, cfg["sensors"]["light_band_thresholds"])
-    left, right = side_context(tick["ps_raw"], cfg)
+    if side_max is None:
+        ps_raw = tick["ps_raw"]
+        left_max = max(float(ps_raw[5]), float(ps_raw[6]))
+        right_max = max(float(ps_raw[1]), float(ps_raw[2]))
+    else:
+        left_max, right_max = float(side_max[0]), float(side_max[1])
+    left, right = side_context(left_max, right_max, cfg)
     side = left | (right << 1)
     return (cx, cy, heading, vb, lb, side)
 

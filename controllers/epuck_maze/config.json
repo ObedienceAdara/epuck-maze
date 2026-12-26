@@ -3,6 +3,7 @@
   "mode": "eval",
   "run_tag": "eval_demo",
   "policy_run_tag": "train_qlearning",
+  "policy_path": "data/policies/epuck_maze_6x6_qlearning_best.npz",
   "output": {
     "runs_dir": "data/runs"
   },
@@ -40,11 +41,11 @@
       0.8,
       0.93
     ],
-    "vision_dark_brightness": 50.0,
+    "vision_dark_brightness": 45.0,
     "cam_green_min_px": 25,
     "cam_green_min_frac": 0.012,
-    "accel_impact_threshold": 3.0,
-    "ps_side_context_raw": 74.0
+    "accel_impact_threshold": 0.2,
+    "ps_side_context_raw": 82.0
   },
   "drive": {
     "cruise_speed": 0.11,
@@ -60,15 +61,16 @@
     "turn_kp": 5.5,
     "turn_tolerance_rad": 0.004,
     "turn_settle_rate": 0.1,
-    "settle_steps": 4,
+    "settle_steps": 8,
     "forward_timeout_s": 14.0,
     "turn_timeout_s": 7.0,
     "backoff_timeout_s": 10.0,
     "stop_speed_epsilon": 0.012,
-    "side_steer_gain": 0.003,
-    "side_steer_deadband_raw": 85.0,
+    "side_steer_gain": 0.004,
+    "side_steer_deadband_raw": 72.0,
     "yaw_ki": 7.0,
-    "yaw_integral_limit": 0.1
+    "yaw_integral_limit": 0.1,
+    "side_ema_alpha": 0.3
   },
   "qlearning": {
     "alpha_start": 0.35,
@@ -89,7 +91,8 @@
     "replay_capacity": 4000,
     "replay_batch_size": 4,
     "replay_updates_per_step": 24,
-    "terminal_replay_passes": 2
+    "terminal_replay_passes": 2,
+    "context_min_visits": 5
   },
   "training": {
     "episodes": 55,

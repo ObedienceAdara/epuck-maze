@@ -438,9 +438,31 @@ def load_eval(run_dir: Path):
     return te, tr, ep
 
 
+def load_thresholds(run_dir: Path) -> dict:
+    """Sensor thresholds actually used by a run (from config_used.json)."""
+    thr = {
+        "ps_wall_slow_raw": 95.0,
+        "ps_wall_stop_raw": 160.0,
+        "accel_impact_threshold": 0.20,
+        "vision_dark_brightness": 45.0,
+        "ps_side_context_raw": 82.0,
+    }
+    path = run_dir / "config_used.json"
+    if path.is_file():
+        try:
+            sensors = json.loads(path.read_text(encoding="utf-8")).get("sensors", {})
+            for key in list(thr):
+                if key in sensors:
+                    thr[key] = float(sensors[key])
+        except Exception:
+            pass
+    return thr
+
+
 def plot_eval(run_dir: Path, out_dir: Path, geom: dict, prefix: str = "eval") -> list[str]:
     paths = []
     te, tr, ep = load_eval(run_dir)
+    thr = load_thresholds(run_dir)
     # first eval episode only (the dedicated demo run has exactly one)
     ep0 = ep.iloc[0]
     te0 = te[te["episode"] == ep0["episode"]].copy()
@@ -473,8 +495,12 @@ def plot_eval(run_dir: Path, out_dir: Path, geom: dict, prefix: str = "eval") ->
                 color=front_colors.get(col, "#7f7f7f"), alpha=0.95 if col in front_colors else 0.6,
                 label=f"{col} ({'front' if col in front_colors else 'side/rear'})")
     ax.plot(t, te0["front_prox_filt"], color="#111111", lw=1.3, ls="--", label="front EMA filter")
-    ax.axhline(95.0, color="#e08214", lw=1.0, ls=":", label="slow threshold (95)")
-    ax.axhline(160.0, color="#b2182b", lw=1.0, ls=":", label="stop threshold (160)")
+    ax.axhline(thr["ps_wall_slow_raw"], color="#e08214", lw=1.0, ls=":",
+               label=f"slow threshold ({thr['ps_wall_slow_raw']:.0f})")
+    ax.axhline(thr["ps_wall_stop_raw"], color="#b2182b", lw=1.0, ls=":",
+               label=f"stop threshold ({thr['ps_wall_stop_raw']:.0f})")
+    ax.axhline(thr["ps_side_context_raw"], color="#1f78b4", lw=0.9, ls="-.",
+               label=f"side-context threshold ({thr['ps_side_context_raw']:.0f})")
     for _, row in tr0[tr0["collision"] == 1].iterrows():
         ax.axvspan(row["end_time_s"] - 2.4, row["end_time_s"], color="#d73027", alpha=0.09)
     ax.set_xlabel("episode time [s] (simulated)")
@@ -572,7 +598,8 @@ def plot_eval(run_dir: Path, out_dir: Path, geom: dict, prefix: str = "eval") ->
     shade_actions(ax, tr0)
     ax.plot(t, te0["accel_norm"], color="#8c510a", lw=1.0, label="|acceleration| [m/s^2]")
     ax.plot(t, te0["accel_impact"], color="#d73027", lw=1.0, label="impact detector (high-pass) [m/s^2]")
-    ax.axhline(3.0, color="#b2182b", ls=":", lw=1.0, label="impact threshold")
+    ax.axhline(thr["accel_impact_threshold"], color="#b2182b", ls=":", lw=1.0,
+               label=f"impact threshold ({thr['accel_impact_threshold']:.2f})")
     ax.set_ylabel("acceleration [m/s^2]")
     ax.set_xlabel("episode time [s] (simulated)")
     ax.legend(loc="upper right", fontsize=7, ncol=2)
@@ -624,6 +651,13 @@ def summarize_training(run_dir: Path, geom: dict) -> dict:
     train = ep[ep["episode_phase"] == "train"].reset_index(drop=True)
     post = ep[ep["episode_phase"] == "post_eval"].reset_index(drop=True)
     tr_train = tr[tr["episode_phase"] == "train"]
+    def _counts(frame: pd.DataFrame, col: str) -> dict:
+        if frame.empty or col not in frame:
+            return {}
+        vc = frame[col].value_counts().sort_index()
+        return {(str(int(k)) if isinstance(k, (int, np.integer)) else str(k)): int(v)
+                for k, v in vc.items()}
+
     out = {
         "episodes": int(len(train)),
         "successes_gt": int(train["success_gt"].sum()) if len(train) else 0,
@@ -641,6 +675,14 @@ def summarize_training(run_dir: Path, geom: dict) -> dict:
         "replay_updates_total": int(tr_train["replay_updates"].sum()) if len(tr_train) else 0,
         "unique_cells_visited": int(tr_train[["next_state_cx", "next_state_cy"]].drop_duplicates().shape[0]) if len(tr_train) else 0,
         "q_states": int(pd.read_csv(run_dir / "q_table.csv").shape[0]) if (run_dir / "q_table.csv").is_file() else 0,
+        "context_counts": {
+            "vision_band": _counts(tr_train, "vision_band"),
+            "light_band": _counts(tr_train, "light_band"),
+            "side_context": _counts(tr_train, "side_context"),
+        },
+        "side_event_transitions": int((tr_train["side_context"] > 0).sum()) if (len(tr_train) and "side_context" in tr_train) else 0,
+        "side_steer_ticks_total": int(tr_train["side_steer_ticks"].sum()) if (len(tr_train) and "side_steer_ticks" in tr_train) else 0,
+        "primitive_status_counts": _counts(tr_train, "primitive_status"),
         "post_eval": {
             "episodes": int(len(post)),
             "successes_gt": int(post["success_gt"].sum()) if len(post) else 0,
@@ -666,6 +708,38 @@ def summarize_eval(run_dir: Path, geom: dict) -> dict:
     te0 = te[te["episode"] == ep0["episode"]]
     tr0 = tr[tr["episode"] == ep0["episode"]]
     plan = shortest_plan(geom)
+
+    def _counts(frame: pd.DataFrame, col: str) -> dict:
+        if frame.empty or col not in frame:
+            return {}
+        vc = frame[col].value_counts().sort_index()
+        return {(str(int(k)) if isinstance(k, (int, np.integer)) else str(k)): int(v)
+                for k, v in vc.items()}
+
+    ps_cols = [f"ps{i}" for i in range(8)]
+    ls_cols = [f"ls{i}" for i in range(8)]
+    sensor_ranges = {
+        "ps_raw_min": [float(te0[c].min()) for c in ps_cols],
+        "ps_raw_max": [float(te0[c].max()) for c in ps_cols],
+        "ps_raw_std": [float(te0[c].std()) for c in ps_cols],
+        "ls_raw_min": [float(te0[c].min()) for c in ls_cols],
+        "ls_raw_max": [float(te0[c].max()) for c in ls_cols],
+        "ls_mean_min": float(te0["ls_mean"].min()),
+        "ls_mean_max": float(te0["ls_mean"].max()),
+        "accel_norm_max": float(te0["accel_norm"].max()),
+        "accel_impact_max": float(te0["accel_impact"].max()),
+        "accel_impact_median": float(te0["accel_impact"].median()),
+        "abs_gyro_z_max": float(te0["gyro_z"].abs().max()),
+        "cam_brightness_min": float(te0["cam_brightness"].min()),
+        "cam_brightness_max": float(te0["cam_brightness"].max()),
+        "cam_green_px_max": int(te0["cam_green_px"].max()),
+        "cam_measured_fraction": float(te0["cam_updated"].mean()),
+        "enc_left_step_min": float(te0["enc_left_step"].min()),
+        "enc_left_step_max": float(te0["enc_left_step"].max()),
+        "enc_right_step_min": float(te0["enc_right_step"].min()),
+        "enc_right_step_max": float(te0["enc_right_step"].max()),
+        "side_steer_ticks_total": int(tr0["side_steer_ticks"].sum()) if "side_steer_ticks" in tr0 else 0,
+    }
     out = {
         "episode": int(ep0["episode"]),
         "success_gt": int(ep0["success_gt"]),
@@ -693,8 +767,14 @@ def summarize_eval(run_dir: Path, geom: dict) -> dict:
         "max_linear_speed_mps": float(te0["meas_v"].abs().max()),
         "max_yaw_rate_rad_s": float(te0["gyro_z"].abs().max()),
         "max_front_prox_raw": float(te0["ps0"].max()),
-        "max_ps_any": float(te0[[f"ps{i}" for i in range(8)]].max().max()),
-        "ps_baseline_mean": float(te0[[f"ps{i}" for i in range(8)]][te0["ps0"] < 90].mean().mean()) if (te0["ps0"] < 90).any() else None,
+        "max_ps_any": float(te0[ps_cols].max().max()),
+        "ps_baseline_mean": float(te0[ps_cols][te0["ps0"] < 90].mean().mean()) if (te0["ps0"] < 90).any() else None,
+        "context_counts": {
+            "vision_band": _counts(tr0, "vision_band"),
+            "light_band": _counts(tr0, "light_band"),
+            "side_context": _counts(tr0, "side_context"),
+        },
+        "sensor_ranges": sensor_ranges,
         "optimal_plan": plan,
     }
     meta_path = run_dir / "run_meta.json"
@@ -728,9 +808,15 @@ def write_summary(out_dir: Path, geom: dict, train_metrics: dict | None, eval_me
                      f"**{t['first_success_episode']}**; last 10 episodes: **{t['last10_successes_gt']} / {min(10, t['episodes'])}**")
         lines.append(f"- Best episode reward: {fmt(t['best_reward'])}; mean reward of last 5 episodes: {fmt(t['mean_reward_last5'])}")
         lines.append(f"- Collisions: {t['total_collisions']} (front IR wall aborts: {t['total_wall_hits']}, "
-                     f"accelerometer impact aborts: {t['total_impact_hits']})")
+                     f"accelerometer-confirmed impacts during collisions/braking: {t['total_impact_hits']})")
         lines.append(f"- Replay Q-updates: {t['replay_updates_total']}; Q-table states: {t['q_states']}; "
                      f"cells visited during training: {t['unique_cells_visited']} / 36")
+        cc = t.get("context_counts", {})
+        lines.append(f"- Sensor-derived Q-state contexts during training (transitions): "
+                     f"vision_band {cc.get('vision_band', {})}; light_band {cc.get('light_band', {})}; "
+                     f"side_context {cc.get('side_context', {})}; side-IR steering active on "
+                     f"{t.get('side_steer_ticks_total', 0)} control ticks")
+        lines.append(f"- Forward-primitive outcomes during training: {t.get('primitive_status_counts', {})}")
         lines.append(f"- Reference shortest solution: {plan['forward_moves']} forward + {plan['turn_steps']} turn steps = "
                      f"**{plan['macro_steps']} macro steps**")
         pe = t["post_eval"]
@@ -760,6 +846,24 @@ def write_summary(out_dir: Path, geom: dict, train_metrics: dict | None, eval_me
                      f"max |yaw rate| {e['max_yaw_rate_rad_s']:.2f} rad/s")
         lines.append(f"- IR envelope: front max raw {e['max_front_prox_raw']:.1f}, any sensor max {e['max_ps_any']:.1f}, "
                      f"open-space mean {fmt(e['ps_baseline_mean'], 1)}")
+        cc = e.get("context_counts", {})
+        sr = e.get("sensor_ranges", {})
+        lines.append(f"- State sensor contexts in eval: vision_band {cc.get('vision_band', {})}; "
+                     f"light_band {cc.get('light_band', {})}; side_context {cc.get('side_context', {})}")
+        if sr:
+            ps_min = ", ".join(f"{v:.0f}" for v in sr["ps_raw_min"])
+            ps_max = ", ".join(f"{v:.0f}" for v in sr["ps_raw_max"])
+            lines.append(f"- All 8 IR sensors active: ps0..ps7 min [{ps_min}] max [{ps_max}] raw; side-IR steering active on "
+                         f"{sr.get('side_steer_ticks_total', 0)} ticks")
+            lines.append(f"- Light sensors: ls mean range {sr['ls_mean_min']:.0f}..{sr['ls_mean_max']:.0f} raw "
+                         f"(all 8 channels logged); accelerometer |a| max {sr['accel_norm_max']:.2f} m/s^2, impact detector "
+                         f"median {sr['accel_impact_median']:.3f} / max {sr['accel_impact_max']:.3f} m/s^2; "
+                         f"|gyro z| max {sr['abs_gyro_z_max']:.2f} rad/s")
+            lines.append(f"- Camera: brightness range {sr['cam_brightness_min']:.1f}..{sr['cam_brightness_max']:.1f} grey, "
+                         f"max green px {sr['cam_green_px_max']}; camera frame updated on "
+                         f"{100.0 * sr['cam_measured_fraction']:.1f}% of ticks; encoder steps L "
+                         f"{sr['enc_left_step_min']:.0f}..{sr['enc_left_step_max']:.0f}, R "
+                         f"{sr['enc_right_step_min']:.0f}..{sr['enc_right_step_max']:.0f}")
         lines.append("")
 
     lines.append("## Generated plots\n")
