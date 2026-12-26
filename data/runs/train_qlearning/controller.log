@@ -1,0 +1,9 @@
+[00:07:01] start training: episodes=70 post_eval=5 max_train=90
+[00:07:48] episode 0 [train] success=0 gt=0 macro_steps=90 collisions=12 reward=-22.20 sim=202.9s wall=46.5s states=14
+[00:08:46] episode 1 [train] success=0 gt=0 macro_steps=90 collisions=9 reward=-17.90 sim=208.3s wall=58.0s states=17
+[00:09:45] episode 2 [train] success=0 gt=0 macro_steps=90 collisions=13 reward=-23.60 sim=214.6s wall=58.5s states=31
+[00:10:41] episode 3 [train] success=0 gt=0 macro_steps=90 collisions=8 reward=-16.00 sim=199.5s wall=56.6s states=31
+[00:11:26] episode 4 [train] success=0 gt=0 macro_steps=90 collisions=9 reward=-17.50 sim=200.3s wall=44.3s states=33
+[00:12:03] episode 5 [train] success=0 gt=0 macro_steps=90 collisions=15 reward=-26.60 sim=208.0s wall=37.6s states=34
+[00:12:38] episode 6 [train] success=0 gt=0 macro_steps=90 collisions=10 reward=-19.10 sim=204.2s wall=34.6s states=34
+[00:13:26] episode 7 [train] success=0 gt=0 macro_steps=90 collisions=8 reward=-16.20 sim=206.7s wall=47.6s states=34

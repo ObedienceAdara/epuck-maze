@@ -1,0 +1,109 @@
+{
+  "seed": 42,
+  "mode": "train",
+  "run_tag": "train_qlearning",
+  "policy_run_tag": "train_qlearning",
+  "output": {
+    "runs_dir": "data/runs"
+  },
+  "maze": {
+    "cells": 6,
+    "cell_pitch": 0.34,
+    "start_xy": [
+      -0.85,
+      -0.85
+    ],
+    "start_heading_deg": 0.0,
+    "goal_cell": [
+      5,
+      5
+    ]
+  },
+  "robot": {
+    "wheel_radius": 0.0201,
+    "track_width": 0.052,
+    "max_wheel_rad_s": 6.28,
+    "max_wheel_accel_rad_s2": 40.0,
+    "wheel_steps_per_rev": 1000,
+    "motor_command_scale_left": 1.015,
+    "motor_command_scale_right": 0.985,
+    "camera_period_steps": 4,
+    "encoder_velocity_alpha": 0.45,
+    "gyro_bias_samples": 25,
+    "teleport_settle_steps": 8
+  },
+  "sensors": {
+    "ps_wall_slow_raw": 95.0,
+    "ps_wall_stop_raw": 160.0,
+    "front_ema_alpha": 0.65,
+    "light_band_thresholds": [
+      0.33,
+      0.6
+    ],
+    "vision_dark_brightness": 65.0,
+    "cam_green_min_px": 25,
+    "cam_green_min_frac": 0.012,
+    "accel_impact_threshold": 3.0
+  },
+  "drive": {
+    "cruise_speed": 0.11,
+    "creep_speed": 0.025,
+    "forward_decel_accel": 0.5,
+    "yaw_kp": 3.0,
+    "yaw_ki": 7.0,
+    "yaw_kd": 0.2,
+    "yaw_integral_limit": 0.1,
+    "max_yaw_correction": 0.7,
+    "forward_tolerance_m": 0.0004,
+    "backoff_speed": 0.065,
+    "backoff_tolerance_m": 0.01,
+    "turn_max_rate": 1.9,
+    "turn_kp": 5.5,
+    "turn_tolerance_rad": 0.004,
+    "turn_settle_rate": 0.1,
+    "settle_steps": 4,
+    "forward_timeout_s": 14.0,
+    "turn_timeout_s": 7.0,
+    "backoff_timeout_s": 10.0,
+    "stop_speed_epsilon": 0.012,
+    "side_steer_gain": 0.003,
+    "side_steer_deadband_raw": 85.0
+  },
+  "qlearning": {
+    "alpha_start": 0.25,
+    "alpha_end": 0.1,
+    "gamma": 0.98,
+    "epsilon_start": 0.95,
+    "epsilon_end": 0.2,
+    "epsilon_decay_episodes": 35,
+    "reward_step": -0.05,
+    "reward_collision": -1.5,
+    "reward_goal": 60.0,
+    "reward_progress": 0.1,
+    "max_macro_steps_train": 90,
+    "max_macro_steps_eval": 160,
+    "q_init": 0.0,
+    "ambient_bands": 3,
+    "vision_bands": 3,
+    "replay_capacity": 4000,
+    "replay_batch_size": 4,
+    "replay_updates_per_step": 6,
+    "terminal_replay_passes": 2
+  },
+  "training": {
+    "episodes": 70,
+    "eval_episodes": 5,
+    "checkpoint_every": 1,
+    "flush_every": 50
+  },
+  "eval": {
+    "episodes": 5,
+    "max_macro_steps": 160
+  },
+  "_meta": {
+    "controller_dir": "C:\\Users\\HP\\Documents\\Webots\\epuck-maze\\controllers\\epuck_maze",
+    "project_root": "C:\\Users\\HP\\Documents\\Webots\\epuck-maze",
+    "runs_dir": "C:\\Users\\HP\\Documents\\Webots\\epuck-maze\\data\\runs",
+    "config_path": "C:\\Users\\HP\\Documents\\Webots\\epuck-maze\\controllers\\epuck_maze\\config.json"
+  }
+}
