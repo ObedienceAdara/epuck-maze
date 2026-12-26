@@ -27,7 +27,7 @@
     "wheel_steps_per_rev": 1000,
     "motor_command_scale_left": 1.015,
     "motor_command_scale_right": 0.985,
-    "camera_period_steps": 4,
+    "camera_period_steps": 8,
     "encoder_velocity_alpha": 0.45,
     "gyro_bias_samples": 25,
     "teleport_settle_steps": 8
@@ -37,13 +37,14 @@
     "ps_wall_stop_raw": 160.0,
     "front_ema_alpha": 0.65,
     "light_band_thresholds": [
-      0.33,
-      0.6
+      0.8,
+      0.93
     ],
-    "vision_dark_brightness": 65.0,
+    "vision_dark_brightness": 50.0,
     "cam_green_min_px": 25,
     "cam_green_min_frac": 0.012,
-    "accel_impact_threshold": 3.0
+    "accel_impact_threshold": 3.0,
+    "ps_side_context_raw": 74.0
   },
   "drive": {
     "cruise_speed": 0.11,
@@ -70,8 +71,8 @@
     "yaw_integral_limit": 0.1
   },
   "qlearning": {
-    "alpha_start": 0.25,
-    "alpha_end": 0.1,
+    "alpha_start": 0.35,
+    "alpha_end": 0.12,
     "gamma": 0.98,
     "epsilon_start": 0.95,
     "epsilon_end": 0.2,
@@ -80,19 +81,19 @@
     "reward_collision": -1.5,
     "reward_goal": 60.0,
     "reward_progress": 0.1,
-    "max_macro_steps_train": 90,
+    "max_macro_steps_train": 75,
     "max_macro_steps_eval": 160,
     "q_init": 0.0,
     "ambient_bands": 3,
     "vision_bands": 3,
     "replay_capacity": 4000,
     "replay_batch_size": 4,
-    "replay_updates_per_step": 6,
+    "replay_updates_per_step": 24,
     "terminal_replay_passes": 2
   },
   "training": {
-    "episodes": 70,
-    "eval_episodes": 5,
+    "episodes": 55,
+    "eval_episodes": 3,
     "checkpoint_every": 1,
     "flush_every": 50
   },

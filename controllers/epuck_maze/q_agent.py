@@ -323,8 +323,15 @@ def vision_band(cam_features: dict, cfg: dict) -> int:
 
 
 def side_context(ps_raw, cfg: dict) -> tuple[int, int]:
-    """Left/right side proximity flags from ps5/ps6 (left) and ps1/ps2 (right)."""
-    thr = float(cfg["sensors"]["ps_wall_slow_raw"])
+    """Left/right side proximity flags from ps5/ps6 (left) and ps1/ps2 (right).
+
+    The raw threshold (ps_side_context_raw) is set a few standard deviations
+    above the calibrated side-IR baseline (~67 raw) so that the two side
+    context bits react to genuinely close lateral walls / corners; the front
+    slow/stop thresholds remain separate and much higher.
+    """
+    s = cfg["sensors"]
+    thr = float(s.get("ps_side_context_raw", 0.5 * float(s["ps_wall_slow_raw"])))
     left = int(max(float(ps_raw[5]), float(ps_raw[6])) > thr)
     right = int(max(float(ps_raw[1]), float(ps_raw[2])) > thr)
     return left, right

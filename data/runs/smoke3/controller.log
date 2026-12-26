@@ -1,3 +1,0 @@
-[00:15:32] start training: episodes=1 post_eval=0 max_train=12
-[00:15:40] episode 0 [train] success=0 gt=0 macro_steps=12 collisions=3 reward=-4.90 sim=29.4s wall=8.0s states=7
-[00:15:40] saved Q-table: {'n_states': 7, 'total_updates': 252}

@@ -63,6 +63,8 @@ class MazeRunner:
         cal["light_band_thresholds"] = cfg["sensors"]["light_band_thresholds"]
         cal["ps_wall_slow_raw"] = cfg["sensors"]["ps_wall_slow_raw"]
         cal["ps_wall_stop_raw"] = cfg["sensors"]["ps_wall_stop_raw"]
+        cal["ps_side_context_raw"] = cfg["sensors"]["ps_side_context_raw"]
+        cal["vision_dark_brightness"] = cfg["sensors"]["vision_dark_brightness"]
         cal["start_camera_features"] = dict(self.hw.cam_features)
         cal["start_light_vector"] = [float(v) for v in self.hw.last_tick["ls_raw"]]
         cal["start_ps_vector"] = [float(v) for v in self.hw.last_tick["ps_raw"]]
